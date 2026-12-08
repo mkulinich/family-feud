@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Family Feud — Audience</title>
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <header class="question-banner" id="question-banner">
+        <div class="question-text" id="question-text">Get ready…</div>
+      </header>
+
+      <div class="play-area">
+        <div class="score-pill score-pill--left" id="score-left">
+          <div class="score-pill__name" id="name-left">Team 1</div>
+          <div class="score-pill__num" id="num-left">0</div>
+        </div>
+
+        <div class="board-frame">
+          <div class="pot" id="pot">0</div>
+          <div id="title" hidden></div>
+          <div class="board" id="board"></div>
+          <div class="strikes" id="strikes" hidden>
+            <span class="x">X</span><span class="x">X</span
+            ><span class="x">X</span>
+          </div>
+        </div>
+
+        <div class="score-pill score-pill--right" id="score-right">
+          <div class="score-pill__name" id="name-right">Team 2</div>
+          <div class="score-pill__num" id="num-right">0</div>
+        </div>
+      </div>
+
+      <div id="brand" class="brand">FAMILY FEUD</div>
+    </div>
+
+    <div id="instructions" class="instructions" hidden>
+      <div class="instructions__card">
+        <div class="instructions__header">HOW TO PLAY</div>
+
+        <div class="instructions__page" data-page="0">
+          <div class="instructions__title">1 · The Game</div>
+          <ul class="instructions__list">
+            <li>Guess the most popular answers on the board.</li>
+            <li>Two teams compete to guess the most popular answers.</li>
+            <li>
+              Each answer has a point value. Watch for double and triple rounds.
+            </li>
+          </ul>
+        </div>
+
+        <div class="instructions__page" data-page="1">
+          <div class="instructions__title">2 · Face-Off</div>
+          <ul class="instructions__list">
+            <li>
+              One player from each team faces off — first to buzz in answers.
+            </li>
+            <li>
+              The <strong>highest-rated answer</strong> wins control of the
+              round.
+            </li>
+            <li>
+              The controlling team takes turns guessing the rest of the board.
+            </li>
+          </ul>
+        </div>
+
+        <div class="instructions__page" data-page="2">
+          <div class="instructions__title">3 · Strikes</div>
+          <ul class="instructions__list">
+            <li>
+              A wrong answer = <span class="instructions__x">✕</span>
+              <strong>STRIKE</strong>.
+            </li>
+            <li>
+              <strong>Three strikes</strong> and the other team gets
+              <strong>one chance to steal</strong>.
+            </li>
+            <li>
+              Steal a remaining answer → take the entire pot. Miss → original
+              team keeps it.
+            </li>
+          </ul>
+        </div>
+
+        <div class="instructions__page" data-page="3">
+          <div class="instructions__title">4 · Winning</div>
+          <ul class="instructions__list">
+            <li>
+              Whichever team wins the round adds the <strong>pot</strong> to
+              their score.
+            </li>
+            <li>Highest total score after all rounds wins.</li>
+            <li class="instructions__tagline">
+              Survey says…&nbsp;<strong>good luck.</strong>
+            </li>
+          </ul>
+        </div>
+
+        <div class="instructions__footer">
+          <span class="instructions__page-num" id="instructions-page-num"
+            >1 / 4</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <section id="money" hidden>
+      <h1>FAST MONEY</h1>
+      <div id="grid"></div>
+      <strong id="total"></strong>
+    </section>
+    <div id="toast" hidden></div>
+    <div id="notice" role="status"></div>
+    <div id="offline"></div>
+    <div id="audio-gate" class="audio-gate">
+      <form id="join" class="audio-gate__inner">
+        <div class="eyebrow">THE BIG BOARD</div>
+        <div class="logo">FAMILY<br />FEUD</div>
+        <p>Enter the room code from the host’s iPad.</p>
+        <input
+          id="code"
+          aria-label="Room code"
+          required
+          maxlength="9"
+          placeholder="ROOM CODE"
+          autocomplete="off"
+          autocapitalize="characters"
+        />
+        <button>Open board with sound</button>
+        <p id="status" role="status"></p>
+        <details>
+          <summary>Test buzzers, music and display options</summary>
+          <button type="button" id="test">Test USB buttons</button>
+          <p id="tested" aria-live="polite"></p>
+          <p>
+            Original music is included. To use your own licensed theme for this
+            session, choose an audio file.
+          </p>
+          <input id="track" type="file" accept="audio/*" />
+          <p>
+            Press F for full screen, 1 or 2 to buzz, Esc outside full screen to
+            change rooms.
+          </p>
+        </details>
+        <a href="host/">Host a game on this device →</a>
+      </form>
+    </div>
+    <script type="module" src="board.js"></script>
+  </body>
+</html>

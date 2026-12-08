@@ -1,0 +1,534 @@
+[
+  {
+    "q": "Name something you find in a kitchen",
+    "a": [
+      [
+        "Refrigerator",
+        38
+      ],
+      [
+        "Stove",
+        22
+      ],
+      [
+        "Sink",
+        14
+      ],
+      [
+        "Microwave",
+        11
+      ],
+      [
+        "Dishwasher",
+        8
+      ],
+      [
+        "Toaster",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name a popular pizza topping",
+    "a": [
+      [
+        "Pepperoni",
+        42
+      ],
+      [
+        "Cheese",
+        22
+      ],
+      [
+        "Mushrooms",
+        14
+      ],
+      [
+        "Sausage",
+        10
+      ],
+      [
+        "Onions",
+        7
+      ],
+      [
+        "Olives",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name something people do at the beach",
+    "a": [
+      [
+        "Swim",
+        32
+      ],
+      [
+        "Sunbathe",
+        24
+      ],
+      [
+        "Build sandcastles",
+        16
+      ],
+      [
+        "Surf",
+        12
+      ],
+      [
+        "Read a book",
+        10
+      ],
+      [
+        "Play volleyball",
+        6
+      ]
+    ]
+  },
+  {
+    "q": "Name something you'd pack for a road trip",
+    "a": [
+      [
+        "Snacks",
+        30
+      ],
+      [
+        "Phone charger",
+        24
+      ],
+      [
+        "Water",
+        16
+      ],
+      [
+        "Sunglasses",
+        14
+      ],
+      [
+        "Music playlist",
+        10
+      ],
+      [
+        "Pillow",
+        6
+      ]
+    ]
+  },
+  {
+    "q": "Name something you do when you can't sleep",
+    "a": [
+      [
+        "Scroll your phone",
+        36
+      ],
+      [
+        "Read a book",
+        22
+      ],
+      [
+        "Watch TV",
+        16
+      ],
+      [
+        "Get a snack",
+        12
+      ],
+      [
+        "Count sheep",
+        8
+      ],
+      [
+        "Drink warm milk",
+        6
+      ]
+    ]
+  },
+  {
+    "q": "Name something people forget when leaving a hotel",
+    "a": [
+      [
+        "Charger",
+        37
+      ],
+      [
+        "Toothbrush",
+        21
+      ],
+      [
+        "Clothes",
+        17
+      ],
+      [
+        "Jewelry",
+        12
+      ],
+      [
+        "Pillow",
+        8
+      ],
+      [
+        "Keys",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name something a dog chases",
+    "a": [
+      [
+        "Ball",
+        35
+      ],
+      [
+        "Cat",
+        29
+      ],
+      [
+        "Squirrel",
+        18
+      ],
+      [
+        "Tail",
+        10
+      ],
+      [
+        "Car",
+        5
+      ],
+      [
+        "Stick",
+        3
+      ]
+    ]
+  },
+  {
+    "q": "Name a place where people whisper",
+    "a": [
+      [
+        "Library",
+        46
+      ],
+      [
+        "Church",
+        22
+      ],
+      [
+        "Movie theater",
+        16
+      ],
+      [
+        "Hospital",
+        9
+      ],
+      [
+        "Museum",
+        7
+      ]
+    ]
+  },
+  {
+    "q": "Name something that melts",
+    "a": [
+      [
+        "Ice cream",
+        39
+      ],
+      [
+        "Ice",
+        31
+      ],
+      [
+        "Chocolate",
+        16
+      ],
+      [
+        "Butter",
+        9
+      ],
+      [
+        "Snow",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name something you might borrow from a neighbor",
+    "a": [
+      [
+        "Sugar",
+        34
+      ],
+      [
+        "Tools",
+        24
+      ],
+      [
+        "Ladder",
+        16
+      ],
+      [
+        "Eggs",
+        12
+      ],
+      [
+        "Lawn mower",
+        9
+      ],
+      [
+        "Salt",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name a reason someone runs late",
+    "a": [
+      [
+        "Traffic",
+        40
+      ],
+      [
+        "Overslept",
+        29
+      ],
+      [
+        "Kids",
+        13
+      ],
+      [
+        "Car trouble",
+        10
+      ],
+      [
+        "Lost keys",
+        8
+      ]
+    ]
+  },
+  {
+    "q": "Name something you do before guests arrive",
+    "a": [
+      [
+        "Clean",
+        45
+      ],
+      [
+        "Cook",
+        28
+      ],
+      [
+        "Get dressed",
+        12
+      ],
+      [
+        "Set the table",
+        9
+      ],
+      [
+        "Light a candle",
+        6
+      ]
+    ]
+  },
+  {
+    "q": "Name something at a birthday party",
+    "a": [
+      [
+        "Cake",
+        42
+      ],
+      [
+        "Balloons",
+        24
+      ],
+      [
+        "Presents",
+        18
+      ],
+      [
+        "Candles",
+        10
+      ],
+      [
+        "Games",
+        6
+      ]
+    ]
+  },
+  {
+    "q": "Name a fruit people put in a smoothie",
+    "a": [
+      [
+        "Banana",
+        41
+      ],
+      [
+        "Strawberry",
+        32
+      ],
+      [
+        "Blueberry",
+        13
+      ],
+      [
+        "Mango",
+        9
+      ],
+      [
+        "Peach",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name something that makes a loud noise",
+    "a": [
+      [
+        "Thunder",
+        34
+      ],
+      [
+        "Fireworks",
+        26
+      ],
+      [
+        "Siren",
+        17
+      ],
+      [
+        "Drums",
+        13
+      ],
+      [
+        "Airplane",
+        10
+      ]
+    ]
+  },
+  {
+    "q": "Name an animal you might see on a farm",
+    "a": [
+      [
+        "Cow",
+        43
+      ],
+      [
+        "Chicken",
+        25
+      ],
+      [
+        "Pig",
+        16
+      ],
+      [
+        "Horse",
+        10
+      ],
+      [
+        "Sheep",
+        6
+      ]
+    ]
+  },
+  {
+    "q": "Name something you put on toast",
+    "a": [
+      [
+        "Butter",
+        45
+      ],
+      [
+        "Jam",
+        28
+      ],
+      [
+        "Peanut butter",
+        13
+      ],
+      [
+        "Avocado",
+        9
+      ],
+      [
+        "Honey",
+        5
+      ]
+    ]
+  },
+  {
+    "q": "Name a color of car",
+    "a": [
+      [
+        "White",
+        34
+      ],
+      [
+        "Black",
+        28
+      ],
+      [
+        "Red",
+        18
+      ],
+      [
+        "Blue",
+        12
+      ],
+      [
+        "Silver",
+        8
+      ]
+    ]
+  },
+  {
+    "q": "Name a room where people gather",
+    "a": [
+      [
+        "Living room",
+        44
+      ],
+      [
+        "Kitchen",
+        35
+      ],
+      [
+        "Dining room",
+        12
+      ],
+      [
+        "Family room",
+        6
+      ],
+      [
+        "Den",
+        3
+      ]
+    ]
+  },
+  {
+    "q": "Name something people wear in the rain",
+    "a": [
+      [
+        "Raincoat",
+        42
+      ],
+      [
+        "Boots",
+        31
+      ],
+      [
+        "Hat",
+        13
+      ],
+      [
+        "Jacket",
+        9
+      ],
+      [
+        "Poncho",
+        5
+      ]
+    ]
+  }
+]

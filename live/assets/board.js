@@ -1,0 +1,216 @@
+import { $, esc, connect, send, awake, seconds, notice } from "./link.js";
+import { enable, music, cue } from "./sound.js";
+let state,
+  locked = false,
+  timers = [],
+  flash,
+  toast,
+  id,
+  joining = false;
+$("code").value =
+  new URLSearchParams(location.search).get("room") || localStorage.feudTV || "";
+$("join").onsubmit = (e) => {
+  e.preventDefault();
+  const next = $("code").value.toUpperCase().replace(/\s/g, "");
+  if (!/^[A-Z2-9]{8}$/.test(next))
+    return notice("Enter the eight characters shown on the iPad.");
+  if (joining) {
+    location.search = "?room=" + next;
+    return;
+  }
+  joining = true;
+  id = next;
+  enable($("track").files[0]).catch(() =>
+    notice("Audio unavailable. Check the browser sound settings."),
+  );
+  awake();
+  connect(id, "tv", render, (msg) => {
+    $("status").textContent = msg === "Live" ? "" : msg;
+    $("offline").textContent = state && msg !== "Live" ? msg : "";
+  });
+};
+let testing = false;
+$("test").onclick = () => {
+  testing = !testing;
+  $("test").textContent = testing ? "End button test" : "Test USB buttons";
+  $("tested").textContent = testing
+    ? "Press each buzzer. Red should send 1 and blue should send 2."
+    : "";
+};
+$("code").onfocus = () => {
+  if (testing) $("test").click();
+};
+document.addEventListener("keydown", (e) => {
+  if (testing && !state && ["1", "2"].includes(e.key)) {
+    e.preventDefault();
+    $("tested").textContent =
+      e.key === "1" ? "1 received · Red" : "2 received · Blue";
+    return;
+  }
+  if (!state || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape" && !document.fullscreenElement) {
+    location.href = "./";
+    return;
+  }
+  if (e.key.toLowerCase() === "f") {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+    return;
+  }
+  if (!locked && state.phase === "armed" && ["1", "2"].includes(e.key)) {
+    e.preventDefault();
+    locked = send("hit", +e.key - 1);
+  }
+});
+function party() {
+  for (let i = 0; i < 95; i++) {
+    const b = document.createElement("i");
+    b.className = "confetti";
+    b.style.cssText =
+      "left:" +
+      Math.random() * 100 +
+      "%;background:" +
+      ["#ffc24a", "#61bbff", "#ff4664", "#fff"][i % 4] +
+      ";animation-delay:" +
+      Math.random() +
+      "s";
+    document.body.append(b);
+    setTimeout(() => b.remove(), 4200);
+  }
+}
+function banner(msg) {
+  clearTimeout(toast);
+  $("toast").textContent = msg;
+  $("toast").hidden = false;
+  toast = setTimeout(() => ($("toast").hidden = true), 1450);
+}
+function strike(n) {
+  clearTimeout(flash);
+  const el = $("strikes");
+  el.hidden = true;
+  void el.offsetHeight;
+  [...el.children].forEach((x, i) => (x.hidden = i >= n));
+  el.hidden = false;
+  flash = setTimeout(() => (el.hidden = true), 1520);
+}
+function tile(i, a, empty = false) {
+  const el = $("board").children[i],
+    key = JSON.stringify([a, empty]);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.className = "slot" + (empty ? " empty" : a ? " revealed" : "");
+  el.innerHTML = empty
+    ? ""
+    : a
+      ? '<div class="slot__answer">' +
+        esc(a[0]) +
+        '</div><div class="slot__points">' +
+        a[1] +
+        "</div>"
+      : '<div class="slot__num">' + (i + 1) + "</div>";
+}
+for (let i = 0; i < 8; i++) $("board").append(document.createElement("div"));
+function clock() {
+  if (!state) return;
+  music(state);
+  const f = state.fast;
+  if (f) {
+    const shown = f.rows.flat().some(Boolean);
+    $("total").textContent = f.done
+      ? (f.total >= 200 ? "YOU DID IT!  " : "FINAL SCORE  ") + f.total
+      : shown
+        ? "TOTAL   " + f.total + " / 200"
+        : "PLAYER " + (f.player + 1) + "     ·     " + seconds(f) + " s";
+  }
+}
+setInterval(clock, 120);
+function render({ s, cue: c }) {
+  const old = state;
+  state = s;
+  locked = false;
+  localStorage.feudTV = id;
+  $("audio-gate").hidden = true;
+  timers.forEach(clearTimeout);
+  timers = [];
+  $("toast").hidden = true;
+  $("strikes").hidden = true;
+  const p = s.phase,
+    side = s.names[s.side],
+    title = ["intro", "final"].includes(p);
+  $("instructions").hidden = s.rules < 0;
+  document
+    .querySelectorAll(".instructions__page")
+    .forEach((el, i) => el.classList.toggle("is-active", i === s.rules));
+  $("instructions-page-num").textContent = s.rules + 1 + " / 4";
+  $("money").hidden = !s.fast;
+  if (s.fast) {
+    $("grid").innerHTML = Array.from({ length: 5 }, (_, i) =>
+      s.fast.rows
+        .map((row) => {
+          const a = row[i];
+          return (
+            "<div>" +
+            (a ? esc(a[0]) + "<b>" + (a[1] ?? "") + "</b>" : "") +
+            "</div>"
+          );
+        })
+        .join(""),
+    ).join("");
+  }
+  for (const [i, k] of ["left", "right"].entries()) {
+    $("name-" + k).textContent = s.names[i].toUpperCase();
+    $("num-" + k).textContent = s.scores[i];
+    $("score-" + k).classList.toggle("active", s.side === i);
+  }
+  $("title").hidden = !title;
+  $("board").hidden = $("pot").hidden = title;
+  $("title").innerHTML =
+    p === "intro"
+      ? '<div class="logo">FAMILY<br>FEUD</div><small>LET’S PLAY</small>'
+      : esc(s.names[s.winner]) + "<small>CHAMPIONS</small>";
+  const labels = {
+    intro: "Welcome to the show",
+    ready: "Face-off",
+    armed: "Buzzers live",
+    face: side + " answers",
+    choice: side + " · Play or pass?",
+    play: side + " plays",
+    steal: side + " · One chance to steal",
+    won: side + " wins " + s.pot + " points",
+    final: "We have a winner!",
+  };
+  $("question-text").textContent = title
+    ? labels[p]
+    : s.question || labels[p] || "Fast Money";
+  $("brand").textContent = title
+    ? "FAMILY FEUD"
+    : (s.sudden ? "SUDDEN DEATH" : "ROUND " + s.n + "   ·   " + s.mult + "×") +
+      "   ·   " +
+      labels[p] +
+      (s.strikes && ["play", "steal"].includes(p)
+        ? "   " + "❌".repeat(s.strikes)
+        : "");
+  $("pot").textContent = s.pot;
+  let delay = 0;
+  for (let i = 0; i < 8; i++) {
+    if (c === "rest" && s.tiles[i] && !old?.tiles[i]) {
+      timers.push(
+        setTimeout(() => {
+          tile(i, s.tiles[i]);
+          cue("ding");
+        }, delay),
+      );
+      delay += 870;
+    } else tile(i, s.tiles[i], i >= s.tiles.length);
+  }
+  clock();
+  cue(c);
+  if (c === "strike" || c === "failed")
+    strike(
+      c === "failed" || p === "face" || p === "choice" ? 1 : s.strikes || 1,
+    );
+  if (c === "hit") banner(side + " buzzed first");
+  if (c === "final" || c === "clear" || c === "win") party();
+  if (p === "steal" && c === "strike")
+    timers.push(setTimeout(() => banner(side + " can steal!"), 1550));
+}

@@ -17,3 +17,6 @@ audio/sfx/*.m4a
 audio/sfx/*.mp3
 audio/sfx/*.wav
 audio/sfx/*.ogg
+
+/upstream/
+/live/.wrangler/

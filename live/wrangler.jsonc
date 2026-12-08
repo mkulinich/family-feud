@@ -1,0 +1,19 @@
+{
+  "name": "kulinich-family-feud",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "kulinich.tech/familyfeud", "zone_name": "kulinich.tech" },
+    { "pattern": "kulinich.tech/familyfeud/*", "zone_name": "kulinich.tech" },
+  ],
+  "assets": {
+    "directory": "assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+}

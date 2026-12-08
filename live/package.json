@@ -1,0 +1,21 @@
+{
+  "name": "live",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "dev": "node local.js",
+    "deploy": "wrangler deploy",
+    "browser": "node test/browser.js"
+  },
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "prettier": "^3.10.2",
+    "wrangler": "^4.172.0"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3"
+  },
+  "private": true
+}

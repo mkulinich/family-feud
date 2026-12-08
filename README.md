@@ -1,3 +1,11 @@
+# Kulinich Family Feud
+
+Open the [iPad host](https://kulinich.tech/familyfeud/host/) and [TV board](https://kulinich.tech/familyfeud/). See the [show guide](live/README.md) for setup, buying buzzers, game rules, tests and deployment. The deployed application lives in `live/`. It builds on Conrad Chu’s MIT-licensed board at commit `03a9d89`. The original local application and its instructions remain below.
+
+![Live board](live/previews/board.png)
+
+## Original local edition
+
 # Family Feud Live
 
 Host a Family Feud-style game from your laptop and run it from your phone. Two screens, one Node/TypeScript process, WebSocket sync, SQLite so a crash mid-game doesn't lose anything.

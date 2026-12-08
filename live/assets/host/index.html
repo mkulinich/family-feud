@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0a1225" />
+    <title>Feud Host</title>
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="stylesheet" href="host.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>FEUD <i>HOST</i></strong
+        ><span id="status"></span><span id="count"></span
+        ><button id="room" hidden></button>
+      </header>
+      <section id="welcome">
+        <small>PRIVATE HOST SCREEN</small>
+        <h1>Let’s play Family Feud</h1>
+        <p>
+          Create a game here. On the computer connected to the TV, open
+          <b>kulinich.tech/familyfeud</b> and enter your room code.
+        </p>
+        <button id="create" class="gold">Create a game</button>
+        <button id="resume" hidden>Resume</button>
+        <p>
+          For a full-screen iPad app, use Safari’s Share menu and choose Add to
+          Home Screen before creating your game. Return in the same browser or
+          Home Screen app to resume.
+        </p>
+      </section>
+      <fieldset id="console" hidden>
+        <nav>
+          <button data-tab="show">Live show</button
+          ><button data-tab="setup">Game setup</button
+          ><button data-tab="sound">Music & rules</button
+          ><button data-act="undo" id="undo">↶ Undo</button>
+        </nav>
+        <div id="body"></div>
+      </fieldset>
+      <div id="notice" role="status"></div>
+      <dialog id="pair">
+        <small>CONNECT THE TV</small>
+        <h2>Open kulinich.tech/familyfeud</h2>
+        <p>Enter this room code on the TV computer.</p>
+        <strong id="big"></strong>
+        <p>
+          Keep this iPad private. Anyone with the code can open a board and
+          buzz. Only this browser can host.
+        </p>
+        <p>
+          On the TV computer, press F for full screen. Keep the board focused
+          for USB buttons 1 and 2.
+        </p>
+        <button id="copy">Copy TV link</button>
+        <button id="close" class="gold">Done</button>
+        <hr />
+        <button id="leave">Switch game</button>
+      </dialog>
+    </main>
+    <script type="module" src="host.js"></script>
+  </body>
+</html>

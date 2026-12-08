@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initial, act, audience, importDeck } from "../game.js";
+function match() {
+  const s = initial(),
+    go = (type, v, now) => act(s, { type, v }, now);
+  go("start", 0);
+  go("arm");
+  go("hit", 1);
+  return { s, go };
+}
+test("First buzz locks, higher answer gets choice, pass, double points, steal, frozen bank", () => {
+  const { s, go } = match();
+  assert.throws(() => go("hit", 0));
+  go("reveal", 2);
+  assert.equal(s.side, 0);
+  go("reveal", 0);
+  assert.equal(s.phase, "choice");
+  go("play", 1);
+  go("mult", 2);
+  for (let i = 0; i < 3; i++) go("miss");
+  assert.equal(s.side, 0);
+  go("reveal", 1);
+  assert.equal(s.scores[0], 148);
+  go("rest");
+  assert.equal(s.pot, 148);
+  assert.throws(() => go("award", 0));
+});
+test("Face-off misses do not count as strikes, failed steal awards defending team", () => {
+  const { s, go } = match();
+  go("miss");
+  go("reveal", 1);
+  assert.equal(s.strikes, 0);
+  go("play", 0);
+  for (let i = 0; i < 4; i++) go("miss");
+  assert.deepEqual(s.scores, [22, 0]);
+});
+test("Private prompts and unrevealed scores stay off the TV", () => {
+  const { s, go } = match();
+  assert(!JSON.stringify(audience(s)).includes("kitchen"));
+  go("question");
+  go("reveal", 0);
+  assert.deepEqual(audience(s).tiles[0], ["Refrigerator", 38]);
+  assert(!JSON.stringify(audience(s)).includes("Stove"));
+});
+test("Sudden death alternates until the top answer", () => {
+  const { s, go } = match();
+  go("sudden", 0);
+  go("arm");
+  go("hit", 0);
+  go("reveal", 1);
+  go("reveal", 0);
+  assert.deepEqual(s.scores, [0, 38]);
+});
+test("Timer pause, two private runs, duplicate rejection, sequential scoring and win", () => {
+  const { s, go } = match();
+  go("fast");
+  go("timer", 0, 500);
+  go("timer", 0, 4500);
+  assert.equal(s.fast.left, 16000);
+  const answers = Array.from({ length: 5 }, (_, i) => ["private" + i, 20]);
+  go("save", answers);
+  assert(!JSON.stringify(audience(s)).includes("private"));
+  go("flip");
+  assert.deepEqual(audience(s).fast.rows[0][0], ["private0", null]);
+  for (let i = 1; i < 10; i++) go("flip");
+  go("second");
+  assert.equal(s.fast.left, 25000);
+  assert(!JSON.stringify(audience(s)).includes("private"));
+  assert.throws(() => go("save", answers));
+  go(
+    "save",
+    answers.map(([a, n]) => [a + "b", n]),
+  );
+  for (let i = 0; i < 9; i++) go("flip");
+  assert.equal(go("flip"), "final");
+  assert.equal(audience(s).fast.total, 200);
+});
+test("CSV accepts quoted commas and ranks by points", () => {
+  assert.deepEqual(
+    importDeck('question,answer,points\n"One, two",B,1\n"One, two",A,2')[0].a,
+    [
+      ["A", 2],
+      ["B", 1],
+    ],
+  );
+  assert.throws(() => importDeck("question,answer,points\na,b,-1"));
+});

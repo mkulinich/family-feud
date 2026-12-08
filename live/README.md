@@ -1,0 +1,29 @@
+# Run the show
+
+1. On iPad, open [Feud Host](https://kulinich.tech/familyfeud/host/) in Safari. For an app icon, use Share → Add to Home Screen, then launch it **before** creating a room. Tap **Create a game**.
+2. Connect a computer to the TV by HDMI. Open the [TV board](https://kulinich.tech/familyfeud/), enter the iPad’s room code and click **Open board with sound**. Press **F** for full screen. Send the computer’s audio to the TV or PA. Keep the board focused. The iPad stays private.
+3. In **Game setup**, name the teams and save. The 20 starter questions have illustrative scores. Export the CSV as a template or paste a replacement. Importing replaces the deck and restarts scoring. Reserve the final five questions for Fast Money. Decks shorter than five use the starter finale.
+4. Use **Music & rules** to show instructions, then return to the board. Automatic music fades the opening theme when the first round starts. The clock has its own music and final countdown. Wins trigger a fanfare. To substitute a theme you have permission to use, choose it on the TV join page each session. The file stays on that computer.
+5. Select a question and start the round. Read it aloud. Showing the question on TV is optional. Tap **Arm buzzers** when ready. The first key wins the right to answer. The host can also pick the side manually. Select an answer privately, then tap **Reveal**. Use **Miss** when appropriate. The game tracks the better face-off answer and prompts for play or pass.
+6. The third strike switches to a steal. A correct steal adds its value to the bank. A miss gives the defending team the bank. Reveal remaining answers after scoring without changing the total. Use **Undo** or the overrides for corrections. The default multipliers are 1, 1, 2, then 3. The host decides when to crown the winner. For a tie, choose an unused question and **Sudden death**. Only the top answer wins.
+7. In Fast Money, read the five prompts. The clocks are 20 and 25 seconds. Write down answers while hosting or enter them afterward. Exact matches fill scores. For synonyms, use the survey list or adjust points. Save before revealing answers and points one tap at a time. Hide the board before bringing in player two. Use the duplicate sound to request a replacement. The combined goal is 200.
+
+## Buy two buttons
+
+Order two [ESL Monster USB Buttons, SKU MCESL100](https://esl-buzzer-game-systems.com/shop/e/Monster-USB-Button-p533816544). The store listed $99 each on December 8, 2026. Choose red with keystroke 1 and blue with keystroke 2. Choose the LED that lights on press and turn flicker off. Both connect to the TV computer. Allow for a hub or adapters if needed. Each includes a 3 m cable. No custom electronics or separate lockout software is needed.
+
+Before joining, expand **Test buzzers, music and display options** and tap **Test USB buttons**. Check both colors, then end the test. A normal keyboard works for rehearsal. The physical LEDs respond to presses. The TV indicates the winning side and ignores subsequent presses. Very close calls follow the computer’s input order. Reset or override on the iPad if needed.
+
+## Recovery and privacy
+
+The hosted game needs internet on both devices. They can use different networks. Keep the room code within the production team because it allows TV access and buzzing. Anyone can create an independent game. Only the browser that created a room has host access, via a 30-day browser cookie. Keep using that same browser or installed app. Avoid private browsing. Tap the room code to reconnect a display. If a browser reloads, resume the same game and enable TV audio again. Unsaved form edits can be lost. Export custom decks separately. There is no cross-device host recovery.
+
+## Development
+
+From this directory run `npm ci`, then `npm run dev -- --port 8797`. Open `http://localhost:8797/familyfeud/host/` and `http://localhost:8797/familyfeud/`. Local development uses separate local storage. The original root Node server is independent of this edition.
+
+Run `npm test` for rules. With Playwright Chromium and WebKit installed, run `npm run browser` and `node test/setup.js` for separate host and TV sessions. Set BASE to a deployed URL ending in /familyfeud/ to rehearse in fresh rooms. CHROME_BIN can override the Chromium executable.
+
+Cloudflare Worker `kulinich-family-feud` handles only /familyfeud and /familyfeud/* on kulinich.tech. Each room uses a SQLite-backed Durable Object with WebSockets, saved state and up to 32 undo steps. The Worker sends a filtered board to TVs. Deploy from here with `secret run -e CLOUDFLARE_API_TOKEN="Cloudflare - API Token - Kulinich" -- npm run deploy` using the Kulinich account. No Pages deployment is required.
+
+Conrad Chu’s MIT notice is in assets/LICENSE.txt. The original music can be regenerated with Python, NumPy and ffmpeg using score.py. No broadcast soundtrack is bundled.
