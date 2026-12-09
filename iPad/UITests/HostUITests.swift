@@ -56,6 +56,16 @@ final class HostUITests: XCTestCase {
     tap("Create a game")
     tap("Done")
     tap("Audience")
+    let original = a.staticTexts["audienceCode"].label
+    let custom = "QA" + String(UUID().uuidString.prefix(6))
+    tap("Choose audience code")
+    let field = a.textFields["customCode"]
+    field.tap()
+    field.typeText(custom.lowercased())
+    tap("Save audience code")
+    expectation(
+      for: NSPredicate(format: "label == %@", custom), evaluatedWith: a.staticTexts["audienceCode"])
+    waitForExpectations(timeout: 10)
     let q = a.textViews["prompt"].firstMatch
     XCTAssertTrue(q.waitForExistence(timeout: 10))
     q.tap()
@@ -90,6 +100,12 @@ final class HostUITests: XCTestCase {
       } catch { XCTFail("Audience connection failed") }
     }
     wait(for: [done], timeout: 20)
+    tap("Choose audience code")
+    tap("Use original code")
+    expectation(
+      for: NSPredicate(format: "label == %@", original),
+      evaluatedWith: a.staticTexts["audienceCode"])
+    waitForExpectations(timeout: 10)
     tap("Close voting now")
     XCTAssertTrue(a.staticTexts["Review the top eight"].waitForExistence(timeout: 10))
     tap("Save and play first board")

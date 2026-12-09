@@ -178,6 +178,10 @@ function render({ s, cue: c, survey }) {
     return;
   }
   surveyTV(survey);
+  if (c === "audienceCode" && state) {
+    state.survey = survey;
+    return;
+  }
   lighting({ ...s, phase: survey?.display ? "survey" : s.phase }, c);
   s.survey = survey;
   const old = state;

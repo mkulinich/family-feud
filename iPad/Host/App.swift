@@ -217,7 +217,7 @@ struct Pairing: View {
             Panel("Public audience link") {
               Text("Share this separate code with voters.")
               Text(r.survey["code"].text).font(.title.bold())
-              ShareLink(item: r.url("vote/?code=" + r.survey["code"].text)) {
+              ShareLink(item: r.votingURL) {
                 Label("Share voting link", systemImage: "qrcode")
               }
             }

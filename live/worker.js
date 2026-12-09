@@ -1,8 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { act, initial, audience, defaultTitle } from "./game.js";
+import { audienceCode } from "./assets/survey.js";
 import { makePoll, ballot, boards, publicPoll } from "./polls.js";
 const base = "/familyfeud/",
   alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+// Every room keeps its original audience address. A short, reusable name
+// is a second public route, with a lifetime matching host access.
+const aliasLifetime = 30 * 24 * 60 * 60 * 1000;
+const activeAlias = (d) => (d.aliasUntil > Date.now() ? d.alias : "");
 const fail = (message, status = 400) => new Response(message, { status });
 const hash = async (value) =>
   Array.from(
@@ -22,6 +27,12 @@ export default {
       return Response.redirect(u.origin + path + "/" + u.search, 302);
     if (!path.startsWith(base)) return fail("Missing", 404);
     let file = path.slice(base.length);
+    const short = /^vote\/([a-z0-9]{3,12})\/?$/i.exec(file);
+    if (short)
+      return Response.redirect(
+        u.origin + base + "vote/?code=" + short[1].toUpperCase(),
+        302,
+      );
     if (file === "create" || file.startsWith("room/")) {
       if (req.headers.get("Origin") !== u.origin)
         return fail("Open the game on this site.", 403);
@@ -33,11 +44,13 @@ export default {
             ).join("")
           : file.slice(5);
       if (!create && u.searchParams.get("role") === "vote") {
-        if (!/^[A-Z2-9]{6}$/.test(id) || req.method !== "GET")
+        const code = audienceCode(id);
+        if (!code || req.method !== "GET")
           return fail("Check the audience code.");
-        const target = await env.ROOM.getByName("audience:" + id).lookup();
+        const target = await env.ROOM.getByName("audience:" + code).lookup();
         if (!target) return fail("Unknown audience code", 404);
         u.pathname = "/" + target;
+        u.searchParams.set("audience", code);
         return env.ROOM.getByName(target).fetch(new Request(u, req));
       }
       if (!/^[A-Z2-9]{8}$/.test(id)) return fail("Check the room code.");
@@ -76,14 +89,62 @@ export class Room extends DurableObject {
   }
   // Public audience codes resolve only to the voting socket. Never share a TV code with voters.
   async lookup() {
-    return (await this.ctx.storage.get("target")) || null;
+    const entry = await this.ctx.storage.get(["target", "until"]);
+    if (entry.get("until") && entry.get("until") <= Date.now()) return null;
+    return entry.get("target") || null;
   }
-  async reserve(id) {
+  async reserve(id, until = 0) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const current = await this.lookup();
       if (current && current !== id) return false;
-      await this.ctx.storage.put("target", id);
+      await this.ctx.storage.put({ target: id, until });
       return true;
+    });
+  }
+  async release(id) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const entry = await this.ctx.storage.get(["target", "until"]);
+      if (entry.get("target") === id && entry.get("until"))
+        await this.ctx.storage.delete(["target", "until"]);
+    });
+  }
+  async changeCode(ws, cmd) {
+    const code = audienceCode(cmd.v);
+    if (!code && cmd.v !== "")
+      throw Error("Use 3–12 letters A–Z or digits 0–9.");
+    const directory = (name) => this.env.ROOM.getByName("audience:" + name);
+    // Serialize claims with game updates. The directory also serializes
+    // competing rooms, so a failed claim leaves the old link intact.
+    await this.ctx.blockConcurrencyWhile(async () => {
+      const d = this.read();
+      if (cmd.rev !== d.rev) {
+        this.send(ws, d);
+        this.push(ws, { error: "The game changed. Try saving again." });
+        return;
+      }
+      const id = await directory(d.code).lookup();
+      if (!id || code === id) {
+        this.push(ws, {
+          error: "Choose a separate audience code. Keep the TV code private.",
+        });
+        return;
+      }
+      const old = d.alias,
+        next = code === d.code ? "" : code,
+        until = Date.now() + aliasLifetime;
+      if (next && !(await directory(next).reserve(id, until))) {
+        this.push(ws, {
+          error:
+            "That audience code is taken. Try another word or add a number.",
+        });
+        return;
+      }
+      d.alias = next;
+      d.aliasUntil = next ? until : 0;
+      d.rev++;
+      this.write(d);
+      if (old && old !== next) await directory(old).release(id);
+      this.broadcast(d, "audienceCode", true);
     });
   }
   async ensureCode(id) {
@@ -159,6 +220,11 @@ export class Room extends DurableObject {
     const role = u.searchParams.get("role") || "tv";
     if (!["host", "tv", "red", "blue", "vote", "title"].includes(role))
       return fail("Unknown screen");
+    if (
+      role === "vote" &&
+      ![d.code, activeAlias(d)].includes(u.searchParams.get("audience"))
+    )
+      return fail("This audience code has changed.", 404);
     if (host) await this.ensureCode(id);
     const [client, ws] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(ws, [role]);
@@ -215,12 +281,17 @@ export class Room extends DurableObject {
   send(ws, d, cue = "") {
     const role = this.ctx.getTags(ws)[0],
       p = d.poll,
-      info = publicPoll(p, d.code);
+      info = {
+        ...publicPoll(p, activeAlias(d) || d.code),
+        customCode: !!activeAlias(d),
+      };
     if (role === "title")
       return this.push(ws, { boardTitle: d.s.boardTitle || defaultTitle });
     if (role === "vote")
       return this.push(ws, {
         s: {
+          code: info.code,
+          permanentCode: d.code,
           phase: info.phase,
           id: info.id,
           until: info.until,
@@ -254,6 +325,7 @@ export class Room extends DurableObject {
         ? {
             ...info,
             ...p,
+            permanentCode: d.code,
             totals,
             rows: p?.phase === "review" ? this.results(p) : [],
           }
@@ -366,7 +438,7 @@ export class Room extends DurableObject {
       true,
     );
   }
-  webSocketMessage(ws, data) {
+  async webSocketMessage(ws, data) {
     try {
       if (data === "ping") {
         // The alarm closes unattended surveys. A connected host can also finish a delayed alarm.
@@ -392,6 +464,7 @@ export class Room extends DurableObject {
         this.send(ws, d);
         throw Error("Board changed. Check the current play.");
       }
+      if (cmd.type === "audienceCode") return await this.changeCode(ws, cmd);
       if (cmd.type?.startsWith("poll")) return this.survey(d, cmd);
       if (
         d.poll?.display &&

@@ -38,6 +38,13 @@ export function timeLeft(end, now) {
   const s = Math.max(0, Math.ceil((end - now) / 1000));
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
-export function voteURL(code) {
-  return location.origin + "/familyfeud/vote/?code=" + code;
+export function audienceCode(value) {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9]{3,12}$/.test(value.trim()))
+    return "";
+  return value.trim().toUpperCase();
+}
+export function voteURL(code, custom = false) {
+  return (
+    location.origin + "/familyfeud/vote/" + (custom ? "" : "?code=") + code
+  );
 }

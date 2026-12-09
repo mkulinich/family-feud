@@ -1,6 +1,46 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
+private struct AudienceCodeEditor: View {
+  @EnvironmentObject var r: Room
+  @State private var draft = ""
+  @State private var editing = false
+  var body: some View {
+    DisclosureGroup("Choose audience code", isExpanded: $editing) {
+      VStack(alignment: .leading, spacing: 12) {
+        TextField("JESUS or 2027", text: $draft)
+          .accessibilityIdentifier("customCode")
+          .accessibilityLabel("New audience code")
+          .textFieldStyle(.roundedBorder)
+          .textInputAutocapitalization(.characters)
+          .autocorrectionDisabled()
+          .submitLabel(.done)
+          .onSubmit(save)
+        Text(
+          "Use 3–12 letters or digits. Uppercase and lowercase both work. Saving updates the audience code, QR and share link. Custom codes last 30 days."
+        ).font(.subheadline)
+        Action("Save audience code", .gold, action: save).disabled(
+          draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        if r.survey["customCode"].yes {
+          Text(
+            "Your original code " + r.survey["permanentCode"].text
+              + " still works. Changing or releasing this custom code frees it for another game."
+          ).font(.subheadline).foregroundStyle(.secondary)
+          Action("Use original code") { r.send("audienceCode", "") }
+        }
+      }.padding(.vertical, 10)
+    }.onChange(of: r.survey["code"].text) { _, _ in
+      draft = ""
+      editing = false
+    }
+  }
+  private func save() {
+    let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !value.isEmpty else { return }
+    r.send("audienceCode", value)
+  }
+}
+
 struct Surveys: View {
   @EnvironmentObject var r: Room
   @State private var discard = false
@@ -28,9 +68,13 @@ struct Surveys: View {
       VStack {
         Panel("Audience access") {
           let code = p["code"].text
-          let url = r.url("vote/?code=" + code)
+          let url = r.votingURL
           Text(code).accessibilityIdentifier("audienceCode").font(.largeTitle.bold().monospaced())
-            .textSelection(.enabled)
+            .lineLimit(1).minimumScaleFactor(0.55).textSelection(.enabled)
+          if p["customCode"].yes {
+            Text(url.absoluteString).font(.subheadline).textSelection(.enabled)
+          }
+          AudienceCodeEditor()
           if let image = qr(url.absoluteString) {
             Image(uiImage: image).interpolation(.none).resizable().scaledToFit().frame(
               maxHeight: 180

@@ -1,6 +1,7 @@
 import { $, esc, send, now, notice } from "../link.js";
 import { rank, timeLeft, voteURL } from "../survey.js";
-let poll = {},
+let codeDraft = "",
+  poll = {},
   draft = [{ q: "", options: "" }],
   duration = 120,
   showPrompt = false,
@@ -27,6 +28,7 @@ export function updateSurvey(p, phase, refresh) {
       draft = [{ q: "", options: "" }];
     }
   }
+  if (p?.code !== poll.code) codeDraft = "";
   poll = p || {};
   playable = ["intro", "won", "ready", "final"].includes(phase);
   redraw = refresh;
@@ -167,9 +169,21 @@ export function surveys() {
     ("<section><small>Audience access · Separate from the TV code</small><h2>" +
       poll.code +
       '</h2><p>Scan the audience QR on the TV or open <a href="' +
-      voteURL(poll.code) +
+      voteURL(poll.code, poll.customCode) +
       '" target="_blank" rel="noopener">the audience page</a>. Phones can stay connected between rounds.</p>' +
+      (poll.customCode ? "<p>" + voteURL(poll.code, true) + "</p>" : "") +
       btn("copy", "Copy audience link", "wide") +
+      '<form id="audience-code-form"><label>Choose an audience code<input id="custom-code" value="' +
+      esc(codeDraft) +
+      '" placeholder="JESUS or 2027" autocapitalize="characters" autocomplete="off" minlength="3" maxlength="12" required></label>' +
+      "<p>Use 3–12 letters or digits. Uppercase and lowercase work. The TV QR and share link update together. Custom codes last 30 days.</p>" +
+      '<button class="gold">Save audience code</button></form>' +
+      (poll.customCode
+        ? "<p>Your original code " +
+          poll.permanentCode +
+          " still works. Changing or releasing this custom code frees it for another game.</p>" +
+          btn("releaseCode", "Use original code")
+        : "") +
       btn(
         "display",
         poll.display ? "Hide survey on TV" : "Show audience QR on TV",
@@ -226,7 +240,13 @@ export function afterSurveyDraw() {
   tickSurvey();
   preview();
 }
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "audience-code-form") return;
+  e.preventDefault();
+  send("audienceCode", $("custom-code").value);
+});
 document.addEventListener("input", (e) => {
+  if (e.target.id === "custom-code") codeDraft = e.target.value;
   const el = e.target,
     d = el.dataset;
   if (d.q !== undefined) draft[d.q].q = el.value;
@@ -243,12 +263,13 @@ document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-survey]");
   if (!el) return;
   const { survey: a, index, seconds } = el.dataset;
+  if (a === "releaseCode") send("audienceCode", "");
   if (a === "copy") {
     try {
-      await navigator.clipboard.writeText(voteURL(poll.code));
+      await navigator.clipboard.writeText(voteURL(poll.code, poll.customCode));
       notice("Audience link copied");
     } catch {
-      notice(voteURL(poll.code));
+      notice(voteURL(poll.code, poll.customCode));
     }
   }
   if (a === "display") send("pollDisplay", !poll.display);

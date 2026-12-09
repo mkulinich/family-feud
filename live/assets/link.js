@@ -77,6 +77,8 @@ export function connect(
       if (m.tally) tally(m.tally);
       if (m.count !== undefined) count(m.count, m.screens);
       if (m.s) {
+        // A connected phone must return to this game even if the host reuses its short code.
+        if (role === "vote" && m.s.permanentCode) id = m.s.permanentCode;
         active = true;
         attempt = 0;
         rev = m.rev;

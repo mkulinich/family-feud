@@ -1,9 +1,10 @@
 import { $, esc, connect, send, now, awake, notice } from "../link.js";
-import { timeLeft } from "../survey.js";
+import { timeLeft, audienceCode } from "../survey.js";
 let poll,
   identified = false,
   pending = false;
-const code = new URLSearchParams(location.search).get("code")?.toUpperCase();
+const entered = new URLSearchParams(location.search).get("code");
+const code = audienceCode(entered);
 const person = (localStorage.feudVoter ||= crypto.randomUUID());
 $("join").onsubmit = (e) => {
   e.preventDefault();
@@ -19,6 +20,13 @@ function tick() {
     b.disabled = closed || pending;
 }
 function render({ s }) {
+  if (s.permanentCode && s.code) {
+    history.replaceState(
+      { permanentCode: s.permanentCode },
+      "",
+      "?code=" + s.code,
+    );
+  }
   if (!identified) {
     identified = true;
     send("identify", person);
@@ -28,7 +36,7 @@ function render({ s }) {
   const fresh = s.id !== poll?.id || s.phase !== poll?.phase;
   poll = s;
   $("time").textContent = "";
-  $("progress").textContent = "Audience · " + code;
+  $("progress").textContent = "Audience · " + (s.code || code);
   const root = $("questions");
   if (s.phase !== "open") {
     root.innerHTML =
@@ -91,16 +99,19 @@ $("questions").onsubmit = (e) => {
   });
   tick();
 };
-if (code && /^[A-Z2-9]{6}$/.test(code)) {
+if (code) {
   $("join").hidden = true;
   $("live").hidden = false;
   awake();
   connect(
-    code,
+    audienceCode(history.state?.permanentCode) || code,
     "vote",
     render,
     (msg) => {
       $("status").textContent = msg;
+      if (!poll && msg.startsWith("Reconnect"))
+        $("progress").textContent =
+          "Check the code with your host or try again below.";
       if (msg !== "Live") identified = false;
     },
     undefined,
@@ -111,4 +122,4 @@ if (code && /^[A-Z2-9]{6}$/.test(code)) {
     },
   );
   setInterval(tick, 250);
-} else if (code) notice("Check the six-character audience code.");
+} else if (entered) notice("Enter 3–12 letters or numbers from the TV.");

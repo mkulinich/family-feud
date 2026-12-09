@@ -6,8 +6,14 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 2. Tap **Create a game**. A Safari game stays with the browser that created it. To reuse questions, export the CSV there and import it under **Teams & questions** before starting a match.
 3. Enter the private eight-character code on the [TV](https://kulinich.tech/familyfeud/), [red monitor](https://kulinich.tech/familyfeud/red/) and [blue monitor](https://kulinich.tech/familyfeud/blue/). Tap the TV icon on the iPad to reopen the links. Extend the desktop so each screen has its own window. Enable sound on the TV and leave that window focused for USB keys 1 and 2.
 4. Set names and scores under **Teams & questions**. Use **Stage & sound** to change motion, music, volume and on-screen rules. **Live show** runs the face-off, reveals, strikes, steals and Fast Money.
-5. Under **Audience**, share only the public QR or six-character voting code. Enter one or more questions and a duration. Close early or wait for the deadline. Review the private results, combine equivalent labels, then save or play. One vote earns one point before the round multiplier.
+5. Under **Audience**, share only the public QR or public voting code. Enter one or more questions and a duration. Close early or wait for the deadline. Review the private results, combine equivalent labels, then save or play. One vote earns one point before the round multiplier.
 6. After closing the app, select **Resume** on the same iPad. The app lists the twelve most recent games. Host access expires after 30 days and can be lost if the app is deleted. Export important decks. Keep a charger handy because the console keeps the screen awake.
+
+### Choose an audience code
+
+Open **Audience → Choose audience code**, enter 3–12 letters or digits, then tap **Save audience code**. The TV QR and share links update automatically. For example, **2027** gives you `kulinich.tech/familyfeud/vote/2027`. Lowercase works too. Your original six-character code remains valid.
+
+Tap **Use original code** before moving a custom code to another room. Custom codes expire after 30 days. After a change or expiry, someone else can reuse that short link. Keep the private TV code separate.
 
 ### Customize the TV title
 

@@ -13,7 +13,7 @@ export function surveyTV(p) {
   if (code !== p.code) {
     code = p.code;
     const qr = qrcode(0, "M");
-    qr.addData(voteURL(code));
+    qr.addData(voteURL(code, p.customCode));
     qr.make();
     $("qr").innerHTML = qr.createSvgTag({
       cellSize: 10,
@@ -21,6 +21,7 @@ export function surveyTV(p) {
       scalable: true,
     });
     $("publicCode").textContent = code;
+    $("publicCode").style.fontSize = Math.min(6, 42 / code.length) + "vh";
   }
   const open = p.phase === "open",
     closed = p.phase === "review";

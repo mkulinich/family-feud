@@ -10,9 +10,15 @@ For the native iPad console, see the [TestFlight host guide](../iPad/README.md).
 6. The third strike switches to a steal. A correct steal adds its value to the bank. A miss gives the defending team the bank. Reveal remaining answers after scoring without changing the total. Use **Undo** or the overrides for corrections. The default multipliers are 1, 1, 2, then 3. The host decides when to crown the winner. For a tie, choose an unused question and **Sudden death**. Only the top answer wins.
 7. In Fast Money, read the five prompts. The clocks are 20 and 25 seconds. Write down answers while hosting or enter them afterward. Exact matches fill scores. For synonyms, use the survey list or adjust points. Save before revealing answers and points one tap at a time. Hide the board before bringing in player two. Use the duplicate sound to request a replacement. The combined goal is 200.
 
+## Choose an easy audience code
+
+Open **Audience → Choose audience code** in the iPad app, or **Audience** in the browser host. Enter 3–12 letters or digits and tap **Save audience code**. For example, choosing **JESUS** gives you `kulinich.tech/familyfeud/vote/JESUS`. People can also type **jesus** at the voting page or scan the updated TV QR. Numeric codes such as **2027** work too.
+
+Only one room at a time can use a custom code. Your original six-character voting code keeps working. Tap **Use original code** to free your custom code before starting another room. A custom code expires 30 days after you save it. Once released or expired, its link and QR can lead to another game that takes the code. Use the original link for permanent printed materials. The private TV room code stays unchanged.
+
 ## Run a live audience survey
 
-1. Refresh the host and main TV pages after an update. Open **Audience** on the iPad and tap **Show audience QR on TV**. People scan it once or visit [Vote](https://kulinich.tech/familyfeud/vote/) and enter the six-character audience code. Keep the eight-character TV code with the production team.
+1. Refresh the host and main TV pages after an update. Open **Audience** on the iPad and tap **Show audience QR on TV**. People scan it once or visit [Vote](https://kulinich.tech/familyfeud/vote/) and enter the public audience code. Keep the eight-character TV code with the production team.
 2. Enter one to ten questions. Each can accept a typed answer or a vote from 2–20 choices, one choice per line. Set the shared deadline in seconds, from 1 to 3600. It defaults to 120. Let people join first, then tap **Send to audience**. Their phones update automatically.
 3. The TV shows the QR, time and participation counts. Prompts stay on phones so contestants can wait for the host. For one question you can also put the prompt on TV. Keep contestants away from the audience link if the question must be a surprise.
 4. Each browser can submit once per question. A separate browser or device can submit again. No names or accounts are needed. The server rejects late answers even if a phone clock is wrong. You can close early. Closing happens automatically if the iPad sleeps.

@@ -49,3 +49,27 @@ test("Empty questions skipped, hidden answers score actual votes and do not repl
   go("fast");
   assert.deepEqual(s.fast.bank, last);
 });
+
+test("Audience names accept words, digits and legacy codes without changing leading zeros", async () => {
+  const { audienceCode } = await import("../assets/survey.js");
+  for (const [input, result] of [
+    [" jesus ", "JESUS"],
+    ["2027", "2027"],
+    ["001", "001"],
+    ["AB2D3F", "AB2D3F"],
+    ["Woodmark2027", "WOODMARK2027"],
+  ])
+    assert.equal(audienceCode(input), result);
+  for (const value of [
+    "",
+    "AA",
+    "ABCDEFGHIJKLM",
+    "A B",
+    "../vote",
+    "a?b",
+    "ééé",
+    12,
+    null,
+  ])
+    assert.equal(audienceCode(value), "");
+});

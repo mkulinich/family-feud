@@ -53,6 +53,10 @@ enum Page: String, CaseIterable {
   var question: Value { game["deck"][game["i"].int] }
   func team(_ i: Int) -> String { game["names"][i].text }
   func url(_ path: String) -> URL { URL(string: path, relativeTo: Self.base)!.absoluteURL }
+  var votingURL: URL {
+    let prefix = survey["customCode"].yes ? "vote/" : "vote/?code="
+    return url(prefix + survey["code"].text)
+  }
   var now: Double { Date().timeIntervalSince1970 * 1000 + offset }
   func remaining(_ until: Int) -> Int { max(0, Int(ceil((Double(until) - now) / 1000))) }
   func create() async {
