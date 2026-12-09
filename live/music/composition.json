@@ -1,0 +1,150 @@
+{
+  "model_id": "music_v2_5",
+  "composition_plan": {
+    "chunks": [
+      {
+        "text": "[Chorus]\nLight it up, up, up! (Show me!)\nPut it on the board, let the whole room see\nLight it up, up, up! (Show me!)\nIf you know it, let me hear it on three\nOne, two, three! (Show me!)",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "Contemporary maximalist dance pop anthem, radio single for a primetime family game show",
+          "120 BPM, 4/4, G major, locked tempo throughout",
+          "Charismatic young adult female pop lead singing in clear American English, powerful bright chest voice, playful swagger, front and center",
+          "A mixed group sings the short answers in parentheses like a whole arena shouting back in unison",
+          "Instant earworm, three ascending accented notes on up up up, a pause then a punchy two-syllable group response",
+          "Massive tight club kick with a defined click, deep pumping synth bass with a funky syncopated octave riff, explosive layered snare and wide handclaps on two and four",
+          "Bright syncopated real brass section doubled with glossy synth stabs, crisp disco guitar, sparkling wide pop production",
+          "Polished punchy stereo radio mix, clean intelligible lead, huge contrast between intimate verse and soaring chorus",
+          "Start instantly with the sung hook and full drums on beat one, no spoken introduction"
+        ],
+        "negative_styles": [
+          "lo-fi",
+          "chiptune",
+          "MIDI demo",
+          "spoken host",
+          "rap",
+          "rock metal",
+          "orchestral trailer score",
+          "background crowd noise",
+          "applause",
+          "long intro",
+          "distorted vocals",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Verse]\nMy sister's got that look in her eye\nMy brother's talking like he's always right\nMama's in the front row shaking her head\nI'm gonna say what everybody said",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "Same singer, sassy conversational sung verse with a smile",
+          "Strip back to a bouncy bass groove, muted funk guitar and punchy drums, clear words",
+          "Eight bars, two bars per line, keep the momentum"
+        ],
+        "negative_styles": [
+          "lo-fi",
+          "chiptune",
+          "MIDI demo",
+          "spoken host",
+          "rap",
+          "rock metal",
+          "orchestral trailer score",
+          "background crowd noise",
+          "applause",
+          "long intro",
+          "distorted vocals",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Pre-Chorus]\nHands on the buzzer, here we go\nYou say you know it, well, let it show!",
+        "duration_ms": 8000,
+        "positive_styles": [
+          "Lift the melody and build anticipation with rising harmonies, stomps and accelerating snare rolls",
+          "One beat of silence to launch the chorus"
+        ],
+        "negative_styles": [
+          "lo-fi",
+          "chiptune",
+          "MIDI demo",
+          "spoken host",
+          "rap",
+          "rock metal",
+          "orchestral trailer score",
+          "background crowd noise",
+          "applause",
+          "long intro",
+          "distorted vocals",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Chorus]\nLight it up, up, up! (Show me!)\nPut it on the board, let the whole room see\nLight it up, up, up! (Show me!)\nIf you know it, let me hear it on three\nOne, two, three! (Show me!)",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "Repeat the identical first chorus melody and rhythm with the same female lead",
+          "Even bigger drums, stacked harmonies, emphatic gang vocal responses, bright brass punches and wide synth chords"
+        ],
+        "negative_styles": [
+          "lo-fi",
+          "chiptune",
+          "MIDI demo",
+          "spoken host",
+          "rap",
+          "rock metal",
+          "orchestral trailer score",
+          "background crowd noise",
+          "applause",
+          "long intro",
+          "distorted vocals",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Instrumental Dance Break]",
+        "duration_ms": 16000,
+        "positive_styles": [
+          "Strictly instrumental for eight bars, no vocals or ad libs",
+          "Brass and synths play the same instantly recognizable chorus hook over the huge dance beat",
+          "Clean downbeat, keep the same tempo and key, four bar phrase repeated with a tom fill at the end"
+        ],
+        "negative_styles": [
+          "lo-fi",
+          "chiptune",
+          "MIDI demo",
+          "spoken host",
+          "rap",
+          "rock metal",
+          "orchestral trailer score",
+          "background crowd noise",
+          "applause",
+          "long intro",
+          "distorted vocals",
+          "fade out"
+        ]
+      },
+      {
+        "text": "[Final Chorus Tag]\nLight it up, up, up! (Show me!)\nPut it on the board!\nLight it up!",
+        "duration_ms": 8000,
+        "positive_styles": [
+          "Triumphant four bar victory ending, same opening hook melody and huge group response",
+          "Full drums, bright brass, stacked vocal harmonies",
+          "Finish on a decisive unison G major band hit with the last word, short natural reverb tail, clean stop"
+        ],
+        "negative_styles": [
+          "lo-fi",
+          "chiptune",
+          "MIDI demo",
+          "spoken host",
+          "rap",
+          "rock metal",
+          "orchestral trailer score",
+          "background crowd noise",
+          "applause",
+          "long intro",
+          "distorted vocals",
+          "fade out"
+        ]
+      }
+    ]
+  },
+  "with_timestamps": true
+}

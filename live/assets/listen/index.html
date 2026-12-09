@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Sound check · Family Feud</title>
+    <title>Light It Up · Family Feud sound check</title>
     <link rel="stylesheet" href="listen.css" />
     <script type="module" src="listen.js"></script>
   </head>
@@ -14,12 +14,29 @@
       </header>
       <div class="layout">
         <section class="feature">
-          <p class="eyebrow">NEW SOUNDTRACK &nbsp; / &nbsp; 120 BPM</p>
-          <h1>Lights Up</h1>
+          <p class="eyebrow">SHOW THEME &nbsp; / &nbsp; 120 BPM</p>
+          <h1>Light It Up</h1>
           <p class="intro">
-            Hear the new pop theme, three strikes and a steal in a 34-second
-            rehearsal.
+            When the singer calls “Light it up, up, up!” the whole room answers
+            <b>“Show me!”</b>
           </p>
+          <div id="song">
+            <div class="timeline">
+              <input
+                type="range"
+                id="seek"
+                min="0"
+                max="72"
+                value="0"
+                step="0.1"
+                aria-label="Song position"
+                disabled
+              />
+              <span id="time">0:00 / 1:12</span>
+            </div>
+            <p id="lyric">Original theme with AI vocals</p>
+          </div>
+          <h3>Game rehearsal · 42 seconds</h3>
           <video
             controls
             playsinline
@@ -27,7 +44,14 @@
             poster="board.jpg"
             src="show.mp4"
             aria-label="Game rehearsal with music and sound effects"
-          ></video>
+          >
+            <track
+              kind="captions"
+              src="show.vtt"
+              srclang="en"
+              label="English"
+            />
+          </video>
           <p class="tip">
             This sound check plays only on this device. It won’t change a live
             game.

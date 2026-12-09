@@ -54,10 +54,24 @@ try {
     cue("duplicate");
     cue("zero");
     const timer = audio.splice(0);
+    music({ ...s, phase: "won" });
+    cue("win");
+    cue("ding");
+    cue("ding", { top: true });
+    const remaining = audio.splice(0);
+    const stillPlaying = !remaining[0].stopped;
     music({ ...s, phase: "final" }, "final");
     cue("final");
     music({ ...s, phase: "final" });
-    return { normal, off, timer, final: audio, decoded };
+    return {
+      normal,
+      off,
+      timer,
+      remaining,
+      stillPlaying,
+      final: audio,
+      decoded,
+    };
   });
   const keys = (events) => events.map((e) => e.key);
   assert.equal(new Set(result.decoded).size, 18);
@@ -88,7 +102,14 @@ try {
     "duplicate",
     "zero",
   ]);
-  assert.deepEqual(keys(result.final), ["victory"]);
+  assert.deepEqual(keys(result.remaining), ["victory", "correct", "top"]);
+  assert(
+    result.stillPlaying,
+    "remaining reveals should keep the win music playing",
+  );
+  assert(result.remaining[0].stopped, "crowning should fade the win music");
+  assert.deepEqual(keys(result.final), ["theme"]);
+  assert(result.final[0].loop);
   console.log(
     "All 18 files decoded. Automatic music, effects-only mode, quick steal, timer, Fast Money and final passed.",
   );
@@ -110,12 +131,33 @@ try {
   assert.equal((await range.body()).length, 2);
   await clips.first().click();
   assert.equal(await clips.first().getAttribute("aria-pressed"), "true");
+  const seek = preview.getByRole("slider", { name: "Song position" });
+  await preview.waitForFunction(
+    () => !document.querySelector("#seek").disabled,
+  );
+  await seek.fill("33");
+  await preview.waitForFunction(() =>
+    document.querySelector("#lyric").textContent.includes("buzzer"),
+  );
+  await seek.fill("57");
+  await preview.waitForFunction(
+    () => document.querySelector("#lyric").textContent === "Show me!",
+  );
   const video = preview.locator("video");
   await video.evaluate((v) => v.play());
   await preview.waitForFunction(
     () => document.querySelector("video").currentTime > 0.1,
   );
   assert.equal(await clips.first().getAttribute("aria-pressed"), "false");
+  assert(await seek.isDisabled());
+  assert.equal(await seek.inputValue(), "0");
+  await video.evaluate((v) => {
+    v.textTracks[0].mode = "hidden";
+  });
+  await preview.waitForFunction(
+    () => document.querySelector("video").textTracks[0].cues?.length > 0,
+  );
+  assert(Math.abs((await video.evaluate((v) => v.duration)) - 42) < 0.1);
   await video.evaluate((v) => (v.currentTime = 25));
   await preview.waitForFunction(
     () => document.querySelector("video").currentTime > 25.1,

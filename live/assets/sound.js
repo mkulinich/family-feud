@@ -73,6 +73,7 @@ function sample(key, level = 1, delay = 0, loop = false) {
 function fade(track, speed = 0.018) {
   if (!track) return;
   const t = ctx.currentTime;
+  track.gain.gain.cancelScheduledValues(t);
   track.gain.gain.setTargetAtTime(0, t, speed);
   track.src.stop(t + speed * 6);
 }
@@ -130,8 +131,11 @@ export function cue(c, { top = false, strikes = 1 } = {}) {
       playEffect("strike");
       accent("victory", 1.05);
       break;
-    case "win":
     case "final":
+      // The champions screen starts the full song on its opening hook.
+      fade(effect);
+      break;
+    case "win":
       fade(effect);
       accent("victory");
       break;
@@ -139,6 +143,16 @@ export function cue(c, { top = false, strikes = 1 } = {}) {
       if (last?.phase !== "won") {
         fade(musicHit);
         musicHit = null;
+      } else if (
+        musicHit?.key === "victory" &&
+        musicHit.end > ctx.currentTime
+      ) {
+        // Leave space for each remaining answer, including rapid reveals.
+        const t = ctx.currentTime,
+          gain = musicHit.gain.gain;
+        gain.cancelScheduledValues(t);
+        gain.setTargetAtTime(0.2, t, 0.02);
+        gain.setTargetAtTime(0.88, t + 0.65, 0.14);
       }
       playEffect(reveal);
       break;
@@ -191,7 +205,11 @@ export function music(s, upcoming) {
     prev &&
     ["won", "final", "steal"].includes(prev.phase) &&
     prev.phase !== s.phase;
-  if (leaveResult || (s.music === "off" && prev?.music !== "off")) {
+  if (
+    leaveResult ||
+    upcoming === "final" ||
+    (s.music === "off" && prev?.music !== "off")
+  ) {
     fade(musicHit);
     musicHit = null;
     quietUntil = 0;
@@ -210,13 +228,10 @@ export function music(s, upcoming) {
   }
   clock = f?.until ? sec : -1;
   let next = background(s, sec);
-  // Let the last chord resolve before starting the champions' theme.
-  if (
-    next === "theme" &&
-    (upcoming === "final" || (musicHit?.key === "victory" && musicHit.end > t))
-  )
+  // In always-on theme mode, leave room for the round win.
+  if (next === "theme" && musicHit?.key === "victory" && musicHit.end > t)
     next = "";
-  const starting = next !== (bed?.key ?? "");
+  const starting = next !== (bed?.key ?? "") || upcoming === "final";
   if (starting) {
     fade(bed, 0.1);
     bed = next ? sample(next, 0, 0, true) : null;

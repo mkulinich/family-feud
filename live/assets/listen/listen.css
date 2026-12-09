@@ -160,3 +160,47 @@ button[aria-pressed="true"]:before {
     gap: 7px;
   }
 }
+#song {
+  margin: 22px 0 0;
+}
+#song button {
+  background: var(--gold);
+  color: #101a35;
+  border-color: #ffeab2;
+  justify-content: center;
+  width: 100%;
+  font-size: 18px;
+}
+#song button:before {
+  background: currentColor;
+}
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 9px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#seek {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+#lyric {
+  min-height: 3em;
+  font-weight: 600;
+  margin: 0;
+  text-align: center;
+}
+#song:has(button[aria-pressed="true"]) #lyric {
+  color: var(--gold);
+}
+.feature h3 {
+  margin-top: 6px;
+}
+.feature video {
+  margin-top: 0;
+}

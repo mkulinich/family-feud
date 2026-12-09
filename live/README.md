@@ -14,7 +14,7 @@ For the native iPad console, see the [TestFlight host guide](../iPad/README.md).
 
 Select a listed answer, then tap the gold **Reveal** button. Selecting an answer locks all miss and strike buttons. Tap **Clear selection** to call a miss instead. Use **Undo** to reverse a mistaken call. In Sudden Death, only the top answer can be revealed until the round ends.
 
-[Watch the 34-second rehearsal and try the sounds](https://kulinich.tech/familyfeud/listen/). Refresh the TV after an update, open the board with sound, leave the optional theme file blank and choose Automatic. A number-one reveal has its own flourish. Each strike sounds heavier, and the third leads into the steal music. A quick steal cancels the pending music.
+[Watch the 42-second rehearsal and try the sounds](https://kulinich.tech/familyfeud/listen/). Refresh the TV after an update, open the board with sound, leave the optional theme file blank and choose Automatic. A number-one reveal has its own flourish. Each strike sounds heavier, and the third leads into the steal music. A quick steal cancels the pending music.
 
 Use the numbered strike button on each miss. One, two, then three framed Xs appear with the buzzer. The smaller tally stays between guesses, even after a correct answer. The third miss gives the other team one guess automatically. Reveal a matching answer or tap the miss button. No extra buzz or manual score change is needed.
 
@@ -101,8 +101,19 @@ Conrad Chu’s MIT notice is in assets/LICENSE.txt.
 
 ## Rendering the soundtrack
 
-Lights Up is an original 120 BPM dance-pop arrangement. Only the finished mixes ship. The [Apple instruments and loop material](https://support.apple.com/en-ae/102034) stay on the production Mac. Playback needs no sample libraries or external audio services.
+**Light It Up (Show Me!)** is the 120 BPM theme. Automatic plays the full 72-second song at the opening and for the champions. A short “Show me!” starts each round. Questions use an instrumental loop so the host can talk. A round win gets the eight-second ending, which dips under remaining answers.
 
-To rebuild all 18 stereo MP3 files, use macOS with afconvert, ffmpeg and Python with numpy, scipy, soundfile, pyloudnorm and pedalboard. Run `python score.py` here. The default `LOGIC_SAMPLES` directory is `~/Music/Logic Pro Library.bundle/Samples`. Install the Neon, After Party and Big Room kits, legacy Fingerstyle Electric Bass and Alchemy Eleanor Stacc Aa samples. Set `DISCO_LOOPS` to the Apple Disco Funk folder containing `Down With It Funk Guitar 01.caf` if it differs from the default path in the script.
+The original lyrics and arrangement brief are in `music/composition.json`. Eleven Music v2.5 generated the performance, including vocals, in one take. The source recording stays outside the public assets. Rebuilding uses that recording locally and consumes no generation credits. The TV needs no external music service.
+
+On the production Mac use afconvert, ffmpeg and Python with numpy, scipy, soundfile, pyloudnorm and pedalboard. Install the [Apple instruments](https://support.apple.com/en-ae/102034) Neon, After Party and Big Room. Set `LOGIC_SAMPLES` if the library differs from `~/Music/Logic Pro Library.bundle/Samples`.
+
+From this directory, separate the recording once in an environment with Demucs, then run the mixer with the production Python environment.
+
+```sh
+python -m demucs -n htdemucs --shifts 0 --overlap .35 -d cpu --float32 -o /tmp/feud-stems music/light-it-up-source.mp3
+python score.py /tmp/feud-stems/htdemucs/light-it-up-source
+```
+
+For the other 14 cues run `python sound_design.py`. This also needs legacy Fingerstyle Electric Bass and Alchemy Eleanor Stacc Aa samples. Set `DISCO_LOOPS` to the Apple Disco Funk folder containing `Down With It Funk Guitar 01.caf` if it differs from the script default.
 
 With the local server running, use `npm run strikes` for the TV and both score monitors and `npm run music` for timing, interruptions and music settings. Repeat with `WEBKIT=1` for WebKit.
