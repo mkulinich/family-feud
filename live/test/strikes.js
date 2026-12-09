@@ -61,6 +61,10 @@ try {
   await act("question");
   await act("arm");
   await act("hit", 0);
+  await act("pick", 1);
+  assert(await h.isDisabled('[data-act="miss"]'));
+  assert(await h.isDisabled('[data-act="firstStrike"]'));
+  await h.getByRole("button", { name: "Clear selection" }).click();
   await act("miss");
   await phase("face");
   await t.locator("#strikes").waitFor();
@@ -70,8 +74,15 @@ try {
   for (let i = 1; i <= 3; i++) {
     if (i === 2) {
       await act("pick", 0);
+      assert(await h.isDisabled('[data-act="miss"]'));
       await act("reveal");
-      await t.locator(".slot.revealed").first().waitFor();
+      await t
+        .locator("#board .slot.revealed")
+        .filter({ hasText: "Refrigerator" })
+        .waitFor();
+      assert(await t.isHidden("#strikes"));
+      assert.equal(await t.innerText("#pot"), "38");
+      assert.equal(await h.locator(".strike-meter .lit").count(), 1);
     }
     if (i > 1) await act("miss");
     await phase(i === 3 ? "steal" : "play");
@@ -103,12 +114,33 @@ try {
   await act("undo");
   await phase("steal");
   await act("pick", 1);
+  assert(await h.isDisabled('[data-act="miss"]'));
   await act("reveal");
   await phase("won");
   assert.equal(await t.innerText("#num-left"), "60");
   assert.equal(await t.innerText("#num-right"), "0");
   await t.waitForTimeout(900);
   await shot("won");
+  // A regular face-off accepts any listed answer. The face-off miss,
+  // three counted strikes and failed steal are the only buzzer events.
+  await h.selectOption("#next", "0");
+  await act("start", 0);
+  await act("arm");
+  await act("hit", 0);
+  await act("pick", 1);
+  await h.locator('[data-act="reveal"]').dblclick();
+  await t
+    .locator("#board .slot.revealed")
+    .filter({ hasText: "Stove" })
+    .waitFor();
+  assert(await t.isHidden("#strikes"));
+  // Round two doubles the 22-point answer exactly once.
+  assert.equal(await t.innerText("#pot"), "44");
+  await act("pick", 0);
+  await act("reveal");
+  await phase("choice");
+  assert(await t.isHidden("#strikes"));
+  assert.equal(await t.innerText("#pot"), "120");
   const sounds = await t.evaluate(() => window.audio);
   const events = (duration) =>
     sounds.filter(([d]) => Math.abs(d - duration) < 0.06);

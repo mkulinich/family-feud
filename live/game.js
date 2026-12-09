@@ -294,11 +294,12 @@ export function act(s, { type: t, v }, now = Date.now()) {
       phase("face", "play", "steal", "won");
       const i = int(v, q.a.length - 1);
       check(!s.shown.includes(i));
-      if (s.sudden && p !== "won" && i !== 0) {
-        s.lastPlay = "miss";
-        s.side = 1 - s.side;
-        return "strike";
-      }
+      // Reveal can never call a miss. Older hosts can still select a lower
+      // answer during sudden death, so reject it without changing the board.
+      check(
+        !s.sudden || p === "won" || i === 0,
+        "Only #1 wins sudden death. Use Face-off miss for another guess.",
+      );
       s.shown.push(i);
       if (p === "won") return "ding";
       s.lastPlay = "correct";

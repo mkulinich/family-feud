@@ -48,8 +48,12 @@ test("Sudden death alternates until the top answer", () => {
   go("sudden", 0);
   go("arm");
   go("hit", 0);
-  go("reveal", 1);
-  go("reveal", 0);
+  const before = structuredClone(s);
+  assert.throws(() => go("reveal", 1), /Only #1/);
+  assert.deepEqual(s, before);
+  assert.equal(go("miss"), "strike");
+  assert.equal(go("reveal", 0), "clear");
+  assert.equal(go("reveal", 1), "ding");
   assert.deepEqual(s.scores, [0, 38]);
 });
 test("Timer pause, two private runs, duplicate rejection, sequential scoring and win", () => {
@@ -130,4 +134,29 @@ test("A face-off can start three-strike play in one tap, with one chance to stea
   go("arm");
   go("hit", 0);
   assert.throws(() => go("firstStrike"));
+});
+
+test("Every listed answer reveals without striking in an ordinary face-off, play or steal", () => {
+  for (const phase of ["face", "play", "steal", "won"]) {
+    for (let i = 0; i < initial().deck[0].a.length; i++) {
+      const { s, go } = match();
+      if (phase !== "face") {
+        go("play", 1);
+        go("miss");
+        if (phase !== "play") {
+          go("miss");
+          go("miss");
+          if (phase === "won") go("miss");
+        }
+      }
+      const strikes = s.strikes;
+      assert.equal(go("reveal", i), phase === "steal" ? "clear" : "ding");
+      assert.deepEqual(audience(s).tiles[i], s.deck[0].a[i]);
+      assert.equal(s.strikes, strikes);
+      assert.equal(s.pot, phase === "won" ? 0 : s.deck[0].a[i][1]);
+      const after = structuredClone(s);
+      assert.throws(() => go("reveal", i));
+      assert.deepEqual(s, after);
+    }
+  }
 });

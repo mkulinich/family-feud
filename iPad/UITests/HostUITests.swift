@@ -10,6 +10,102 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(done.waitForNonExistence(timeout: 10))
   }
 
+  func testCorrectRevealsReachTV() {
+    continueAfterFailure = false
+    let a = XCUIApplication()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    a.launch()
+    func tap(_ label: String) {
+      let b = a.buttons[label].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 15), label)
+      b.tap()
+    }
+    tap("Create a game")
+    let code = a.staticTexts.matching(NSPredicate(format: "label MATCHES '[A-Z2-9]{8}'")).firstMatch
+    XCTAssertTrue(code.waitForExistence(timeout: 15))
+    var req = URLRequest(
+      url: URL(string: "wss://kulinich.tech/familyfeud/room/" + code.label + "?role=tv")!)
+    req.setValue("https://kulinich.tech", forHTTPHeaderField: "Origin")
+    let tv = URLSession.shared.webSocketTask(with: req)
+    let connected = expectation(description: "TV connected")
+    let finished = expectation(description: "TV saw the correct steal")
+    tv.resume()
+    defer { tv.cancel(with: .normalClosure, reason: nil) }
+    Task {
+      do {
+        var joined = false
+        var events = [String]()
+        while true {
+          guard case .string(let data) = try await tv.receive(),
+            let packet = try JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any],
+            let state = packet["s"] as? [String: Any]
+          else { continue }
+          if !joined {
+            joined = true
+            connected.fulfill()
+          }
+          guard let cue = packet["cue"] as? String,
+            ["ding", "clear", "strike", "failed"].contains(cue)
+          else { continue }
+          let tiles = (state["tiles"] as? [Any] ?? []).compactMap {
+            ($0 as? [Any])?.first as? String
+          }
+          events.append(
+            "\(cue) \(state["strikes"] as? Int ?? -1) \(state["pot"] as? Int ?? -1) "
+              + tiles.joined(separator: ","))
+          if state["phase"] as? String == "won" {
+            XCTAssertEqual(
+              events,
+              [
+                "ding 0 22 Stove",
+                "ding 0 60 Refrigerator,Stove",
+                "strike 1 60 Refrigerator,Stove",
+                "ding 1 74 Refrigerator,Stove,Sink",
+                "strike 2 74 Refrigerator,Stove,Sink",
+                "strike 3 74 Refrigerator,Stove,Sink",
+                "clear 3 85 Refrigerator,Stove,Sink,Microwave",
+              ])
+            XCTAssertEqual(state["scores"] as? [Int], [85, 0])
+            finished.fulfill()
+            return
+          }
+        }
+      } catch { XCTFail("Lost TV connection during reveal test") }
+    }
+    wait(for: [connected], timeout: 15)
+    closePairing(a)
+    tap("Start round 1")
+    tap("Arm buzzers")
+    tap("Red")
+    tap("Select Stove")
+    XCTAssertFalse(a.buttons["Strike 1 · Red plays"].isEnabled)
+    XCTAssertFalse(a.buttons["Face-off miss"].isEnabled)
+    tap("Clear selection")
+    XCTAssertTrue(a.buttons["Face-off miss"].isEnabled)
+    tap("Select Stove")
+    let reveal = a.buttons["Reveal Stove"]
+    let position = reveal.frame.midY
+    reveal.doubleTap()
+    XCTAssertTrue(a.staticTexts["Blue answers"].waitForExistence(timeout: 10))
+    XCTAssertEqual(a.buttons["Reveal answer"].frame.midY, position, accuracy: 2)
+    XCTAssertFalse(a.buttons["Reveal answer"].isEnabled)
+    tap("Select Refrigerator")
+    let top = a.buttons["Reveal Refrigerator"]
+    XCTAssertTrue(top.waitForExistence(timeout: 10))
+    top.doubleTap()
+    tap("Play · Blue")
+    tap("Strike 1")
+    tap("Select Sink")
+    XCTAssertFalse(a.buttons["Strike 2"].isEnabled)
+    tap("Reveal Sink")
+    tap("Strike 2")
+    tap("Strike 3 · Red can steal")
+    tap("Select Microwave")
+    XCTAssertFalse(a.buttons["Miss · Blue keeps the bank"].isEnabled)
+    tap("Reveal Microwave")
+    wait(for: [finished], timeout: 15)
+  }
+
   func testThreeStrikes() {
     continueAfterFailure = false
     let a = XCUIApplication()

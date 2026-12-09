@@ -54,7 +54,12 @@ struct LiveShow: View {
   var board: some View {
     let q = r.question
     let can = ["face", "play", "steal", "won"].contains(r.phase)
-    return Panel("Round \(r.game["n"].int)  ·  \(r.game["mult"].int)× points") {
+    let sudden = r.game["sudden"].yes && r.phase != "won"
+    return Panel(
+      sudden
+        ? "Sudden death · Only #1 wins"
+        : "Round \(r.game["n"].int)  ·  \(r.game["mult"].int)× points"
+    ) {
       Text(q["q"].text).font(.title2.bold())
       Action(r.game["visible"].yes ? "Hide question on TV" : "Show question on TV") {
         r.send("question")
@@ -80,7 +85,9 @@ struct LiveShow: View {
           ).overlay(
             RoundedRectangle(cornerRadius: 10).stroke(
               r.selected == i ? Color.gold : .clear, lineWidth: 2))
-        }.buttonStyle(.plain).disabled(!can || shown).opacity(shown ? 0.52 : 1).accessibilityLabel(
+        }.buttonStyle(.plain).disabled(!can || shown || (sudden && i != 0)).opacity(
+          shown || (sudden && i != 0) ? 0.52 : 1
+        ).accessibilityLabel(
           "Select " + a[0].text)
       }
     }
@@ -91,8 +98,26 @@ struct LiveShow: View {
     let other = r.team(1 - side)
     return VStack(spacing: 14) {
       Panel("Next action") {
-        if let i = r.selected {
-          Action("Reveal " + r.question["a"][i][0].text, .gold) { r.send("reveal", i) }
+        // Keep this space after the server acknowledges a reveal. A second tap
+        // must never land on a miss, even when the next team takes the turn.
+        if ["face", "play", "steal", "won"].contains(r.phase) {
+          let pick = r.selected
+          Action(pick.map { "Reveal " + r.question["a"][$0][0].text } ?? "Reveal answer", .gold) {
+            guard let pick, r.selected == pick else { return }
+            r.send("reveal", pick)
+          }.disabled(pick == nil)
+          HStack {
+            Text(
+              pick == nil
+                ? "Select an answer to reveal it."
+                : r.phase == "won"
+                  ? "Scores are locked." : "Clear the selection before calling a miss."
+            )
+            .font(.subheadline)
+            Spacer()
+            Button("Clear selection") { r.selected = nil }
+              .buttonStyle(.bordered).disabled(pick == nil)
+          }
         }
         switch r.phase {
         case "ready":
@@ -113,14 +138,18 @@ struct LiveShow: View {
         case "face":
           Text(who + " answers").font(.title.bold())
           if !r.game["sudden"].yes {
-            Action("Strike 1 · " + who + " plays", .team(0)) { r.send("firstStrike") }
+            Action("Strike 1 · " + who + " plays", .team(0)) { r.send("firstStrike") }.disabled(
+              r.selected != nil)
             Text(
               "Strike 1 starts this team’s three-strike turn. Use Face-off miss to finish or continue the face-off without counting a strike."
             ).font(.subheadline)
           }
-          Action("Face-off miss") { r.send("miss") }
+          Action("Face-off miss") { r.send("miss") }.disabled(r.selected != nil)
           Action("Reset buzzers") { r.send("arm") }
         case "choice":
+          // Keep Play and Pass below the previous Reveal tap target.
+          Label("Face-off complete", systemImage: "checkmark.circle.fill")
+            .foregroundStyle(Color.gold).frame(maxWidth: .infinity, minHeight: 50)
           Text(who + " chooses").font(.title.bold())
           Action("Play · " + who, .gold) { r.send("play", side) }
           Action("Pass to " + other) { r.send("play", 1 - side) }
@@ -131,13 +160,14 @@ struct LiveShow: View {
           let next = r.game["strikes"].int + 1
           Action("Strike \(next)" + (next == 3 ? " · " + other + " can steal" : ""), .team(0)) {
             r.send("miss")
-          }
+          }.disabled(r.selected != nil)
         case "steal":
           Text(who + " can steal").font(.title.bold())
           strikeMeter
           Text("One chance. Select and reveal a correct answer to win the bank plus that answer.")
             .font(.subheadline)
-          Action("Miss · " + other + " keeps the bank", .team(0)) { r.send("miss") }
+          Action("Miss · " + other + " keeps the bank", .team(0)) { r.send("miss") }.disabled(
+            r.selected != nil)
         case "won":
           let pot = r.game["pot"].int
           Text(who + " wins \(pot) " + (pot == 1 ? "point" : "points")).font(.title.bold())

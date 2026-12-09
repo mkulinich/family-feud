@@ -108,7 +108,7 @@ function start(code, fresh = false) {
         selected = -1;
         next = undefined;
       }
-      if (s.shown.includes(selected)) selected = -1;
+      if (prev?.side !== s.side || s.shown.includes(selected)) selected = -1;
       if (!s.fast || s.fast.player !== prev?.fast?.player) draft = null;
       $("console").hidden = false;
       draw();
@@ -347,7 +347,7 @@ function show() {
       ) +
       panel(
         "Before you play",
-        "<p>Plug the buzzers into the TV computer. Use keys 1 and 2 to rehearse, or award the buzz manually here. Keep the TV page focused.</p><p>Rounds 1 and 2 are single points, round 3 doubles, then points triple. You can override the multiplier.</p>",
+        "<p>Plug the buzzers into the TV computer. Use keys 1 and 2 to rehearse, or award the buzz manually here. Keep the TV page focused.</p><p>Round 1 is single points, round 2 doubles, then points triple. You can override the multiplier.</p>",
       ) +
       "</div>" +
       panel("Run the show", choose()) +
@@ -375,9 +375,15 @@ function show() {
     actions =
       (s.sudden
         ? "<p>Only the top answer wins. A miss gives the other team a turn.</p>"
-        : b("firstStrike", "Strike 1 · " + who + " plays", "", "wide red") +
+        : b(
+            "firstStrike",
+            "Strike 1 · " + who + " plays",
+            "",
+            "wide red",
+            selected >= 0,
+          ) +
           "<p>Strike 1 starts this team’s three-strike turn. Use Face-off miss to finish or continue the face-off without counting a strike.</p>") +
-      b("miss", "Face-off miss", "", "wide") +
+      b("miss", "Face-off miss", "", "wide", selected >= 0) +
       b("arm", "Reset buzzers", "", "wide");
   }
   if (p === "choice") {
@@ -401,6 +407,7 @@ function show() {
           (s.strikes === 2 ? " · " + other + " can steal" : ""),
         "",
         "wide red",
+        selected >= 0,
       );
   }
   if (p === "steal") {
@@ -410,7 +417,13 @@ function show() {
       "<p>One chance. Select and reveal a correct answer to win the bank plus that answer. A miss leaves the bank with " +
       other +
       ".</p>" +
-      b("miss", "Miss · " + other + " keeps the bank", "", "wide red");
+      b(
+        "miss",
+        "Miss · " + other + " keeps the bank",
+        "",
+        "wide red",
+        selected >= 0,
+      );
   }
   if (p === "won") {
     prompt = who + " wins " + s.pot + " points";
@@ -452,7 +465,7 @@ function show() {
             "</b>",
           i,
           "answer " + (selected === i ? "selected" : ""),
-          !can || s.shown.includes(i),
+          !can || s.shown.includes(i) || (s.sudden && p !== "won" && i !== 0),
         ),
       )
       .join("") +
@@ -463,6 +476,10 @@ function show() {
       "wide gold",
       !can || selected < 0,
     ) +
+    (selected >= 0
+      ? b("pick", "Clear selection", -1, "wide") +
+        (p !== "won" ? "<p>Clear the selection before calling a miss.</p>" : "")
+      : "") +
     '</section><div class="controls">' +
     panel("Next action", "<h2>" + prompt + "</h2>" + actions) +
     (p === "won"
@@ -706,6 +723,7 @@ document.addEventListener("click", (e) => {
     draw();
     return;
   }
+  if (selected >= 0 && (t === "miss" || t === "firstStrike")) return;
   if (t === "fill") {
     const [i, j] = v.split(",").map(Number);
     draft[i] = [...s.fast.bank[i].a[j]];

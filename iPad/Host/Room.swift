@@ -163,6 +163,8 @@ enum Page: String, CaseIterable {
   }
   func send(_ type: String, _ value: Any = 0) {
     guard let ws = socket, live, !busy else { return }
+    // Also reject a queued miss if the host just selected an answer.
+    if selected != nil && (type == "miss" || type == "firstStrike") { return }
     let cmd: [String: Any] = ["type": type, "v": value, "rev": revision, "arm": arm]
     guard let data = try? JSONSerialization.data(withJSONObject: cmd),
       let text = String(data: data, encoding: .utf8)
@@ -213,6 +215,7 @@ enum Page: String, CaseIterable {
       page = .play
       next = old["deck"].list.count
     }
+    if old["side"].int != g["side"].int { selected = nil }
     if old["n"].int != g["n"].int || old["phase"].text != phase {
       selected = nil
       next = nil
