@@ -83,7 +83,7 @@ try {
   await h.locator("#spoken").waitFor();
   assert.match(
     await h.innerText("#spoken"),
-    /4 people at Woodmark.*top 2 answers/s,
+    /4 people at Woodmark.*2 answers/s,
   );
   assert.doesNotMatch(
     await tv.locator("body").innerText(),
@@ -93,10 +93,8 @@ try {
   await h.locator('[data-act=award][data-v="0"]').evaluate((el) => el.click());
   await click(h, "Start round 2");
   await h.locator("#spoken").filter({ hasText: "Name a city." }).waitFor();
-  assert.match(
-    await h.innerText("#spoken"),
-    /one person at Woodmark.*two points/s,
-  );
+  assert.match(await h.innerText("#spoken"), /one person at Woodmark/);
+  assert.match(await h.innerText("#spoken"), /two points/);
   console.log(
     "Four voters on the first question, one on the second, correct double points.",
   );

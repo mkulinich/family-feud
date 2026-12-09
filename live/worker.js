@@ -342,7 +342,7 @@ export class Room extends DurableObject {
     const venue = d.venue ?? "Woodmark";
     this.push(ws, {
       s: host
-        ? { ...d.s, venue, hostPrompt: hostPrompt(d.s, venue) }
+        ? { ...d.s, venue, hostPrompt: hostPrompt(d.s, venue, d.code) }
         : audience(d.s),
       survey,
       undo: host && !!d.undo.length,

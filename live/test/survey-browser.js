@@ -97,7 +97,7 @@ try {
   await h.screenshot({ path: "/tmp/feud-review.png", fullPage: true });
   await click("Save and play first board");
   await h.locator("#spoken").waitFor();
-  assert.match(await h.innerText("#spoken"), /We asked 3 people at Woodmark/);
+  assert.match(await h.innerText("#spoken"), /3 people at Woodmark/);
   assert.match(await h.innerText("#spoken"), /One answer.*Name a pet/s);
   await h.click("#script-toggle");
   assert(await h.isHidden("#spoken"));
@@ -114,7 +114,7 @@ try {
   await t.keyboard.press("1");
   await wait(r, "Your answer");
   await h.locator("#intro-toggle").waitFor();
-  assert.match(await h.innerText("#spoken"), /Red, what’s your answer/);
+  assert.match(await h.innerText("#spoken"), /Red.*Name a pet/s);
   await click("Round intro");
   assert.match(await h.innerText("#spoken"), /3 people at Woodmark Church/);
   await click("Live cue");

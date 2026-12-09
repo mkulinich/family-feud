@@ -15,6 +15,8 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 
 Start a round in **Live show**. The private **Host prompt** stays at the bottom as you scroll. Read the introduction, arm the buzzers and ask the question. After a buzz, the script follows the face-off, play or pass, strikes, steal and round result. Tap **Round intro** to reread the opening and **Live cue** to return. Collapse the panel when you need more room.
 
+The wording rotates each round. The host can call out a number one answer, react to a pass, build suspense at two strikes and celebrate a steal or a successful defense. Reconnecting keeps the same line, and Undo restores the previous cue.
+
 The location defaults to **Woodmark**. Change or clear it under **Stage & sound → Host prompt** on iPad or **Music & rules → Host prompt** in Safari. Tap **Save location**. This setting is separate from the public TV title.
 
 For each newly saved audience board, the introduction counts everyone who submitted or voted on that question once, including votes outside the final eight. It uses the final board size and current multiplier. Older boards without a saved count say “our audience.” Starter and CSV questions omit the audience count. The prompt is for the host to read aloud and never appears on the TV, score monitors or audience phones.

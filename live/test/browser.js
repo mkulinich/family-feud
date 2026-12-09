@@ -73,16 +73,24 @@ try {
   for (let i = 1; i <= 3; i++) {
     await action("miss");
     await h
-      .getByText(i === 3 ? "Blue can steal" : i + " of 3 strikes")
+      .getByText(i === 3 ? "Blue can steal" : i + " of 3 strikes", {
+        exact: true,
+      })
       .waitFor();
   }
+  const steal = await h.innerText("#spoken");
+  assert.match(steal, /Blue/);
+  assert.match(steal, /60 points/);
   await action("miss");
   await h.getByText("Red wins 60 points").waitFor();
+  assert.match(await h.innerText("#spoken"), /Red/);
   await action("undo");
-  await h.getByText("Blue can steal").waitFor();
+  await h.getByText("Blue can steal", { exact: true }).waitFor();
+  assert.equal(await h.innerText("#spoken"), steal);
   await action("pick", 2);
   await action("reveal");
   await h.getByText("Blue wins 74 points").waitFor();
+  assert.match(await h.innerText("#spoken"), /74 points/);
   await action("rest");
   await tv.waitForFunction(
     () => document.querySelectorAll(".revealed").length === 6,

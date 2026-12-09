@@ -61,6 +61,8 @@ function round(i = 0, n = 0) {
     rules: -1,
     fast: null,
     sudden: false,
+    // Remember the last play for the spoken line across reconnects and Undo.
+    lastPlay: null,
   };
 }
 export function initial(deck = starter) {
@@ -77,7 +79,8 @@ export function initial(deck = starter) {
     used: [],
   };
 }
-function award(s, t) {
+function award(s, t, lastPlay = "award") {
+  s.lastPlay = lastPlay;
   s.scores[t] += s.pot;
   s.winner = t;
   s.phase = "won";
@@ -235,6 +238,7 @@ export function act(s, { type: t, v }, now = Date.now()) {
     }
     case "arm":
       phase("ready", "armed", "face", "choice");
+      s.lastPlay = null;
       s.phase = "armed";
       s.side = null;
       s.rank = null;
@@ -254,19 +258,23 @@ export function act(s, { type: t, v }, now = Date.now()) {
       s.mult = v;
       s.pot = s.shown.reduce((a, i) => a + q.a[i][1] * v, 0);
       break;
-    case "play":
+    case "play": {
       phase("ready", "armed", "face", "choice", "play", "steal");
-      s.side = team();
+      const playing = team();
+      s.lastPlay = p === "choice" && playing !== s.side ? "pass" : "play";
+      s.side = playing;
       s.phase = "play";
       s.strikes = 0;
       break;
+    }
     case "miss":
       phase("face", "play", "steal");
+      s.lastPlay = "miss";
       if (p === "face") {
         if (s.sudden) s.side = 1 - s.side;
         else face(s, 99);
       } else if (p === "steal") {
-        award(s, 1 - s.side);
+        award(s, 1 - s.side, "defended");
         return "failed";
       } else if (++s.strikes === 3) {
         s.phase = "steal";
@@ -278,14 +286,20 @@ export function act(s, { type: t, v }, now = Date.now()) {
       const i = int(v, q.a.length - 1);
       check(!s.shown.includes(i));
       if (s.sudden && p !== "won" && i !== 0) {
+        s.lastPlay = "miss";
         s.side = 1 - s.side;
         return "strike";
       }
       s.shown.push(i);
       if (p === "won") return "ding";
+      s.lastPlay = "correct";
       s.pot += q.a[i][1] * s.mult;
       if (p === "steal" || s.shown.length === q.a.length || s.sudden) {
-        award(s, s.side);
+        award(
+          s,
+          s.side,
+          p === "steal" ? "stolen" : s.sudden ? "sudden" : "cleared",
+        );
         return "clear";
       }
       if (p === "face") face(s, i);

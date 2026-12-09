@@ -1,6 +1,15 @@
 import XCTest
 
 final class HostUITests: XCTestCase {
+  private func closePairing(_ app: XCUIApplication) {
+    // Wait for room data before tapping the newly presented sheet.
+    XCTAssertTrue(app.buttons["Share voting link"].firstMatch.waitForExistence(timeout: 20))
+    let done = app.buttons["Done"].firstMatch
+    done.tap()
+    if !done.waitForNonExistence(timeout: 2) && done.isHittable { done.tap() }
+    XCTAssertTrue(done.waitForNonExistence(timeout: 10))
+  }
+
   func testRehearsal() {
     continueAfterFailure = false
     let a = XCUIApplication()
@@ -12,7 +21,7 @@ final class HostUITests: XCTestCase {
       b.tap()
     }
     tap("Create a game")
-    tap("Done")
+    closePairing(a)
     tap("Start round 1")
     tap("Show question on TV")
     tap("Arm buzzers")
@@ -54,8 +63,7 @@ final class HostUITests: XCTestCase {
       b.tap()
     }
     tap("Create a game")
-    tap("Done")
-    XCTAssertTrue(a.buttons["Done"].waitForNonExistence(timeout: 10))
+    closePairing(a)
     tap("Audience")
     let original = a.staticTexts["audienceCode"].label
     let custom = "QA" + String(UUID().uuidString.prefix(6))
@@ -99,7 +107,8 @@ final class HostUITests: XCTestCase {
     tap("Round intro")
     XCTAssertTrue(prompt.label.contains("one person at Woodmark"))
     tap("Live cue")
-    XCTAssertTrue(prompt.label.contains("Red, what"))
+    XCTAssertTrue(prompt.label.contains("Red"))
+    XCTAssertTrue(prompt.label.contains("Name a fruit"))
 
     tap("Select Apple")
     tap("Reveal Apple")
@@ -156,8 +165,7 @@ final class HostUITests: XCTestCase {
       b.tap()
     }
     tap("Create a game")
-    tap("Done")
-    XCTAssertTrue(a.buttons["Done"].waitForNonExistence(timeout: 10))
+    closePairing(a)
     tap("Audience")
     let q = a.textViews["prompt"].firstMatch
     XCTAssertTrue(q.waitForExistence(timeout: 10))
@@ -178,7 +186,7 @@ final class HostUITests: XCTestCase {
     let prompt = a.staticTexts["hostPrompt"]
     XCTAssertTrue(prompt.waitForExistence(timeout: 10))
     XCTAssertTrue(prompt.label.contains("12 people at Woodmark"))
-    XCTAssertTrue(prompt.label.contains("top 5 answers"))
+    XCTAssertTrue(prompt.label.contains("5 answers"))
     XCTAssertTrue(prompt.label.contains("What is the song of the year?"))
     let panel = a.otherElements["promptPanel"].firstMatch
     XCTAssertTrue(panel.exists)
