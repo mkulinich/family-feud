@@ -108,7 +108,7 @@ document.addEventListener("keydown", (e) => {
 });
 function party() {
   if (!moving()) return;
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 36; i++) {
     const b = document.createElement("i");
     b.className = "confetti";
     b.style.cssText =
@@ -116,7 +116,9 @@ function party() {
       Math.random() * 100 +
       "%;background:" +
       ["#ffc24a", "#61bbff", "#ff4664", "#fff"][i % 4] +
-      ";animation-delay:" +
+      ";--drift:" +
+      (Math.random() * 24 - 12) +
+      "vw;animation-delay:" +
       Math.random() +
       "s";
     document.body.append(b);
@@ -161,11 +163,12 @@ function clock() {
   const f = state.fast;
   if (f) {
     const shown = f.rows.flat().some(Boolean);
-    $("total").textContent = f.done
+    const total = f.done
       ? (f.total >= 200 ? "YOU DID IT!  " : "FINAL SCORE  ") + f.total
       : shown
         ? "TOTAL   " + f.total + " / 200"
         : "PLAYER " + (f.player + 1) + "     ·     " + seconds(f) + " s";
+    if ($("total").textContent !== total) $("total").textContent = total;
   }
 }
 setInterval(clock, 120);

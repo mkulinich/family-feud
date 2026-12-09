@@ -27,18 +27,20 @@ function fit() {
 function render({ s, cue }) {
   lighting({ ...s, phase: s.poll ? "survey" : s.phase }, cue);
   localStorage["feud-" + role] = id;
+  const joining = $("screen").hidden;
   $("join").hidden = true;
   $("screen").hidden = false;
   $("name").textContent = s.name;
   if ($("score").textContent !== String(s.score)) {
     $("score").textContent = s.score;
-    if (moving())
+    if (moving() && !joining)
       $("score").animate(
         [
-          { transform: "scale(.88)", color: "#ffdb68" },
-          { transform: "scale(1)", color: "white" },
+          { transform: "scale(.86)" },
+          { transform: "scale(1.03)", offset: 0.56 },
+          { transform: "scale(1)" },
         ],
-        { duration: 480 },
+        { duration: 550, easing: "ease-out" },
       );
   }
   $("round").textContent = s.poll

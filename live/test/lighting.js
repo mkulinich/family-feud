@@ -1,13 +1,18 @@
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 const base = process.env.BASE || "http://localhost:8797/familyfeud/";
-const browser = await chromium.launch(
-  process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {},
-);
+const browser = process.env.WEBKIT
+  ? await webkit.launch()
+  : await chromium.launch(
+      process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {},
+    );
 try {
   const pages = await Promise.all(
-      [0, 1, 2, 3].map(() =>
-        browser.newPage({ viewport: { width: 960, height: 540 } }),
+      [0, 1, 2, 3].map((i) =>
+        browser.newPage({
+          deviceScaleFactor: i === 1 ? 2 : 1,
+          viewport: { width: 960, height: 540 },
+        }),
       ),
     ),
     [h, t, r, b] = pages,
@@ -36,6 +41,29 @@ try {
     const b = await shots();
     a.forEach((x, i) => assert.equal(!x.equals(b[i]), changed, "screen " + i));
   }
+  // A high-density TV should render at device resolution, including after
+  // moving to a larger display. Resizing must keep the same animation timeline.
+  const tvSize = async (width, height) =>
+    t.waitForFunction(
+      ([w, h]) => {
+        const canvas = document.querySelector("#lights canvas");
+        return canvas?.width === w && canvas.height === h;
+      },
+      [width, height],
+    );
+  await tvSize(1920, 1080);
+  const beam = await t.evaluateHandle(
+    () => document.querySelector(".beam").getAnimations()[0],
+  );
+  await t.setViewportSize({ width: 1920, height: 1080 });
+  await tvSize(3840, 2160);
+  await t.setViewportSize({ width: 960, height: 540 });
+  await tvSize(1920, 1080);
+  assert.ok(
+    await beam.evaluate((a) =>
+      document.querySelector(".beam").getAnimations().includes(a),
+    ),
+  );
   await compare(true);
   await h.click("[data-tab=sound]");
   for (const v of ["soft", "off", "full"]) {
@@ -45,6 +73,14 @@ try {
         p.locator("body[data-motion=" + v + "]").waitFor({ state: "attached" }),
       ),
     );
+    await t.waitForFunction((v) => {
+      const a = document.querySelector(".beam").getAnimations()[0];
+      return (
+        !a.pending &&
+        a.playState === (v === "off" ? "paused" : "running") &&
+        (v === "off" || a.playbackRate === (v === "soft" ? 0.34 : 1))
+      );
+    }, v);
     if (v === "off") await compare(false);
   }
   await b.emulateMedia({ reducedMotion: "reduce" });
@@ -57,13 +93,14 @@ try {
   await t.locator("body[data-look=armed]").waitFor({ state: "attached" });
   await t.keyboard.press("2");
   await b.locator("body.active").waitFor({ state: "attached" });
+  await t.locator('#lights[data-focus="1"]').waitFor({ state: "attached" });
   await h.click('[data-act=pick][data-v="0"]');
   await h.click("[data-act=reveal]");
   await h.click('[data-act=play][data-v="1"]');
   await t.locator("body[data-look=play]").waitFor({ state: "attached" });
   assert.deepEqual(errors, []);
   console.log(
-    "Three moving views, motion presets, static frames, reduced motion, buzz and reveal passed",
+    "High-DPI and 4K resize, three moving views, motion presets, static frames, reduced motion, buzz and reveal passed",
   );
 } finally {
   await browser.close();

@@ -4,7 +4,138 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background: #030617;
 }
+#lights canvas,
+#lights > div {
+  position: absolute;
+  pointer-events: none;
+}
+#lights canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#lights .beam {
+  transform-origin: 50% 0;
+  opacity: 0.91;
+  transition: opacity 550ms ease;
+}
+#lights .beam.up {
+  transform-origin: 50% 100%;
+}
+#lights .beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Feather the outside of each cone and retain a few fine rays in the core. */
+  background: conic-gradient(
+    from 160deg at 50% -2%,
+    transparent 9deg,
+    rgba(var(--gel), 0.018) 11deg,
+    rgba(var(--gel), 0.07) 13deg,
+    rgba(var(--gel), 0.14) 14deg,
+    rgba(var(--gel), 0.2) 15.2deg,
+    rgba(var(--gel), 0.29) 16deg,
+    rgba(var(--gel), 0.26) 16.6deg,
+    rgba(var(--gel), 0.34) 17.8deg,
+    rgba(var(--gel), 0.33) 18.2deg,
+    rgba(var(--gel), 0.42) 19.7deg,
+    rgba(var(--gel), 0.46) 20deg,
+    rgba(var(--gel), 0.35) 21.2deg,
+    rgba(var(--gel), 0.31) 22.5deg,
+    rgba(var(--gel), 0.32) 23.1deg,
+    rgba(var(--gel), 0.26) 24deg,
+    rgba(var(--gel), 0.12) 25.3deg,
+    rgba(var(--gel), 0.045) 27.4deg,
+    transparent 31deg
+  );
+  -webkit-mask-image: linear-gradient(
+    #fff 0%,
+    #ffffffb3 22%,
+    #ffffff69 56%,
+    #ffffff24 82%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    #fff 0%,
+    #ffffffb3 22%,
+    #ffffff69 56%,
+    #ffffff24 82%,
+    transparent
+  );
+}
+#lights .beam.up::before {
+  inset: 0 -50%;
+  transform: rotate(180deg) scaleX(0.5);
+}
+#lights .pool {
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    black 14%,
+    black 80%,
+    transparent
+  );
+  mask-image: linear-gradient(transparent, black 14%, black 80%, transparent);
+  background:
+    radial-gradient(
+      ellipse 47% 10% at 50% 23%,
+      rgba(var(--gel), 0.66),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 28% 90% at 50% 22%,
+      rgba(var(--gel), 0.36),
+      transparent
+    );
+}
+#lights .mist {
+  background:
+    radial-gradient(
+      ellipse at 55% 55%,
+      rgba(var(--gel), 0.23),
+      transparent 62%
+    ),
+    radial-gradient(ellipse at 30% 35%, rgba(var(--gel), 0.14), transparent 37%);
+}
+#lights .motes {
+  background:
+    radial-gradient(circle at 8% 42%, #fff2b7 0.09vh, transparent 0.22vh),
+    radial-gradient(circle at 35% 13%, #c4eaff 0.07vh, transparent 0.17vh),
+    radial-gradient(circle at 81% 71%, #ffda85 0.11vh, transparent 0.25vh),
+    radial-gradient(circle at 62% 34%, #fff 0.05vh, transparent 0.15vh),
+    radial-gradient(circle at 25% 92%, #ffcf73 0.06vh, transparent 0.2vh);
+}
+#lights :is(.cue-wash, .focus-wash, .winner-wash) {
+  opacity: 0;
+  background: radial-gradient(ellipse, rgba(var(--gel), 0.66), transparent 70%);
+}
+#lights .spark {
+  background: rgb(var(--gel));
+  border-radius: 1px;
+}
+#lights :is(.focus-wash, .winner-wash) {
+  transition: opacity 650ms ease;
+}
+#lights:not(.gold)[data-focus="0"] [data-team="0"],
+#lights:not(.gold)[data-focus="1"] [data-team="1"] {
+  opacity: 0.38;
+}
+#lights.gold .winner-wash {
+  opacity: 0.64;
+}
+body[data-motion="soft"] #lights :is(.beam, .pool) {
+  opacity: 0.58;
+}
+body[data-look="survey"] #lights .beam {
+  opacity: 0.54;
+}
+body[data-look="armed"] #lights .beam {
+  opacity: 1;
+}
+
 .lit .stage,
 .lit .audio-gate,
 .lit #money,
@@ -76,55 +207,37 @@
     0 0.35vh 0.4vh #050819,
     0 0 2vh #030513;
 }
-.lit .board-frame::after,
-.lit .frame::after,
-.lit .invitation::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: -1.55vh;
-  border-radius: inherit;
-  padding: 1.2vh;
-  background: conic-gradient(
-    from var(--chase),
-    transparent 0deg,
-    #fff3a877 23deg,
-    #fffce3 30deg,
-    transparent 33deg,
-    transparent 180deg,
-    #fff3a877 203deg,
-    #fffce3 210deg,
-    transparent 213deg
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: chase 13s linear infinite;
-}
 .lit .invitation {
   position: relative;
 }
-.lit .frame::after,
-.lit .invitation::after {
-  inset: -1.6vh;
-  padding: 1.45vh;
+/* A small lens glint avoids repainting a masked full-board gradient every frame. */
+.lit :is(.board-frame, .frame, .invitation)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: -2.7vh;
+  left: calc(50% - 7vh);
+  width: 14vh;
+  height: 4vh;
+  background: radial-gradient(ellipse, #fff 0%, #fff4b0aa 14%, transparent 65%);
+  animation: marquee 6s ease-in-out infinite alternate;
 }
-@property --chase {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes chase {
+@keyframes marquee {
+  from {
+    opacity: 0.18;
+    transform: translate3d(-6vw, 0.65vh, 0);
+  }
+  50% {
+    opacity: 0.94;
+    transform: translate3d(0, 0, 0);
+  }
   to {
-    --chase: 360deg;
+    opacity: 0.18;
+    transform: translate3d(6vw, 0.65vh, 0);
   }
 }
-.lit[data-look="armed"] :is(.board-frame, .frame)::after {
-  animation-duration: 5s;
-}
-.lit[data-look="final"] :is(.board-frame, .frame)::after {
-  animation-duration: 4s;
+.lit[data-motion="soft"] :is(.board-frame, .frame, .invitation)::after {
+  animation-duration: 16s;
 }
 .lit .slot.revealed:after {
   content: "";
@@ -144,9 +257,6 @@
   to {
     transform: translateX(110%);
   }
-}
-.lit[data-motion="soft"] :is(.board-frame, .frame, .invitation)::after {
-  animation-duration: 38s;
 }
 .lit[data-motion="off"] *,
 .lit[data-motion="off"] *::before,

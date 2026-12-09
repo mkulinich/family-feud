@@ -47,7 +47,11 @@ The generic join page shows the default until it knows the room. Enter the TV co
 
 Refresh all three displays after upgrading. Under **Music & rules** in Safari or **Stage & sound** in the app, choose **Show** for sweeping spotlights, floor reflections and win celebrations, **Gentle** for slower movement, or **Still** for a steady set. The room remembers the choice. Each screen can independently request reduced motion through its operating system. The lights render locally without a video download.
 
-[Watch a silent three-screen rehearsal](previews/stage.mp4). The main TV is above the two team monitors. Run `npm run lighting` against the local server to check motion, reduced motion, buzzer and reveal cues.
+The set follows the display resolution up to 4K. The browser moves the lights and reflections at its own refresh rate. For smooth playback, set the TV output to 60 Hz or higher, keep the display windows visible and enable graphics acceleration in the browser. If your HDMI connection only offers 30 Hz at 4K, try 1080p at 60 Hz.
+
+[Watch the silent 60 fps rehearsal](previews/stage.mp4). The main TV is above the two team monitors. The preview samples the animations at fixed intervals. Actual playback depends on the display and computer.
+
+With the local server running, use `npm run lighting` or `WEBKIT=1 npm run lighting` to check resizing, motion settings, buzzers and reveals. With Chrome installed, run `WIDTH=3840 npm run profile` for a five-second rendering trace with a 4K board and two 1080p score windows. Add `CUES=1` to include a buzz, reveal and round win. The trace measures browser rendering. Check the HDMI output separately in the computer’s display settings.
 
 ## Connect the two team monitors
 

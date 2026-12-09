@@ -47,9 +47,11 @@ export function surveyTV(p) {
   tick();
 }
 function tick() {
-  $("deadline").textContent =
+  const deadline =
     current?.display && current.phase === "open"
       ? timeLeft(current.until, now())
       : "";
+  if ($("deadline").textContent !== deadline)
+    $("deadline").textContent = deadline;
 }
 setInterval(tick, 250);
