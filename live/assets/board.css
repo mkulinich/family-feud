@@ -684,6 +684,11 @@ body {
   padding: clamp(20px, 4vh, 48px);
   font: 500 17px system-ui;
 }
+.eyebrow,
+.question-text {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 .eyebrow {
   font: bold 13px system-ui;
   letter-spacing: 0.3em;

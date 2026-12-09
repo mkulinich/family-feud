@@ -1,22 +1,64 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+private struct BoardTitle: View {
+  @EnvironmentObject var r: Room
+  @State private var draft = ""
+  private let fallback = "THE BIG BOARD"
+  private var current: String {
+    let title = r.game["boardTitle"].text
+    return title.isEmpty ? fallback : title
+  }
+  var body: some View {
+    Panel("TV board title") {
+      Text(current).font(.title2.bold()).accessibilityIdentifier("currentTitle")
+      TextField("WOODMARK CHURCH", text: $draft)
+        .accessibilityLabel("New board title")
+        .accessibilityIdentifier("boardTitle")
+        .textFieldStyle(.roundedBorder)
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+        .submitLabel(.done)
+        .onSubmit(save)
+      Text("Shown when the TV has the room code and on the opening board. Use up to 40 characters.")
+        .font(.subheadline).foregroundStyle(.secondary)
+      Action("Save title", .gold, action: save)
+      Button("Restore THE BIG BOARD") {
+        draft = ""
+        r.send("boardTitle", "")
+      }.disabled(current == fallback && draft.isEmpty)
+    }
+    .onChange(of: current) { _, _ in draft = "" }
+  }
+  private func save() {
+    let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !value.isEmpty else {
+      r.message = "Enter a title or tap Restore THE BIG BOARD."
+      return
+    }
+    r.send("boardTitle", value)
+  }
+}
+
 struct Effects: View {
   @EnvironmentObject var r: Room
   @State private var volume = 0.0
   var body: some View {
     Columns {
-      Panel("Stage lighting") {
-        Text("All three displays").font(.title.bold())
-        ForEach(["full", "soft", "off"], id: \.self) { mode in
-          Action(
-            ["full": "Show", "soft": "Gentle", "off": "Still"][mode]!,
-            r.game["motion"].text == mode ? .gold : .steel
-          ) { r.send("motion", mode) }
+      VStack(spacing: 16) {
+        BoardTitle()
+        Panel("Stage lighting") {
+          Text("All three displays").font(.title.bold())
+          ForEach(["full", "soft", "off"], id: \.self) { mode in
+            Action(
+              ["full": "Show", "soft": "Gentle", "off": "Still"][mode]!,
+              r.game["motion"].text == mode ? .gold : .steel
+            ) { r.send("motion", mode) }
+          }
+          Text(
+            "Show follows the action with moving lights. Gentle slows the beams. Each screen respects Reduce Motion."
+          ).foregroundStyle(.secondary)
         }
-        Text(
-          "Show follows the action with moving lights. Gentle slows the beams. Each screen respects Reduce Motion."
-        ).foregroundStyle(.secondary)
       }
       Panel("Instructions on TV") {
         ForEach(0..<4, id: \.self) { i in

@@ -9,6 +9,10 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 5. Under **Audience**, share only the public QR or six-character voting code. Enter one or more questions and a duration. Close early or wait for the deadline. Review the private results, combine equivalent labels, then save or play. One vote earns one point before the round multiplier.
 6. After closing the app, select **Resume** on the same iPad. The app lists the twelve most recent games. Host access expires after 30 days and can be lost if the app is deleted. Export important decks. Keep a charger handy because the console keeps the screen awake.
 
+### Customize the TV title
+
+In **Stage & sound → TV board title**, enter an event or group name and tap **Save title**. The title appears above the logo once the TV knows the room code and in the opening board banner. Titles use uppercase and can be up to 40 characters. Each room remembers its own title. Tap **Restore THE BIG BOARD** for the default.
+
 [Console preview](HostPreview.png) · [Three-screen motion preview](../live/previews/stage.mp4) · [Game guide](../live/README.md)
 
 ## Development

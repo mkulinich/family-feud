@@ -21,6 +21,14 @@ For the native iPad console, see the [TestFlight host guide](../iPad/README.md).
 7. Tap **Save and play first board** or **Save boards for later**. The audience screen clears. Read the prompt, arm the buzzers and run the usual face-off. Unplayed audience questions come first in the next-question selector. Phones can remain open for the next survey. The original Fast Money set stays in place.
 8. Saving or discarding clears individual submissions from the active ballot table. Saved ranked questions stay in the room deck. Export the deck before replacing it. CSV exports contain question, answer and points only, so reimported questions follow the normal deck rules.
 
+## Name the TV board
+
+Open **Stage & sound** on the iPad or **Music & rules** in Safari. Under **TV board title**, enter up to 40 characters and tap **Save title**. The TV uses uppercase lettering, for example **WOODMARK CHURCH** or **NEW YEAR 2027**. Use **Restore** to bring back **THE BIG BOARD**.
+
+The generic join page shows the default until it knows the room. Enter the TV code or open the room-specific TV link to see the custom heading above the logo. The opening board also displays it in the top banner. During play that space shows the question and game prompts. The title stays with this room across reloads, Undo, score resets and deck changes. New rooms start with the default.
+
+[See the opening board with a custom title](previews/custom-title.png). Run `npm run title` to check both TV views.
+
 ## Animate the stage
 
 Refresh all three displays after upgrading. Under **Music & rules** in Safari or **Stage & sound** in the app, choose **Show** for sweeping spotlights, floor reflections and win celebrations, **Gentle** for slower movement, or **Still** for a steady set. The room remembers the choice. Each screen can independently request reduced motion through its operating system. The lights render locally without a video download.

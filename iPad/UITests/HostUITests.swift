@@ -23,6 +23,18 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(a.staticTexts["Listening for the first buzz"].waitForExistence(timeout: 15))
     tap("Undo")
     tap("Stage & sound")
+    let title = a.staticTexts["currentTitle"]
+    XCTAssertEqual(title.label, "THE BIG BOARD")
+    let field = a.textFields["boardTitle"]
+    field.tap()
+    field.typeText("Woodmark Church")
+    tap("Save title")
+    let saved = NSPredicate(format: "label == %@", "WOODMARK CHURCH")
+    expectation(for: saved, evaluatedWith: title)
+    waitForExpectations(timeout: 10)
+    tap("Restore THE BIG BOARD")
+    expectation(for: NSPredicate(format: "label == %@", "THE BIG BOARD"), evaluatedWith: title)
+    waitForExpectations(timeout: 10)
     tap("Gentle")
     tap("Show")
     XCUIDevice.shared.orientation = .portrait

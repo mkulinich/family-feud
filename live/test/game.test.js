@@ -86,3 +86,23 @@ test("CSV accepts quoted commas and ranks by points", () => {
   );
   assert.throws(() => importDeck("question,answer,points\na,b,-1"));
 });
+
+test("Room titles default for older games and survive rounds and deck changes", () => {
+  const s = initial();
+  delete s.boardTitle;
+  assert.equal(audience(s).boardTitle, "THE BIG BOARD");
+  act(s, { type: "boardTitle", v: "  Woodmark   Church  " });
+  for (const cmd of [
+    { type: "start", v: 0 },
+    { type: "reset" },
+    { type: "import", v: "question,answer,points\nFruit,Apple,10" },
+    { type: "starter" },
+  ]) {
+    act(s, cmd);
+    assert.equal(audience(s).boardTitle, "WOODMARK CHURCH");
+  }
+  assert.throws(() => act(s, { type: "boardTitle", v: "X".repeat(41) }));
+  assert.throws(() => act(s, { type: "boardTitle", v: 42 }));
+  act(s, { type: "boardTitle", v: "   " });
+  assert.equal(audience(s).boardTitle, "THE BIG BOARD");
+});

@@ -1,5 +1,6 @@
 import starter from "./deck.json" with { type: "json" };
 import { parse } from "csv-parse/browser/esm/sync";
+export const defaultTitle = "THE BIG BOARD";
 function check(ok, msg = "That action is unavailable now.") {
   if (!ok) throw Error(msg);
 }
@@ -66,6 +67,7 @@ export function initial(deck = starter) {
   return {
     ...round(),
     deck,
+    boardTitle: defaultTitle,
     names: ["Red", "Blue"],
     scores: [0, 0],
     volume: 65,
@@ -140,6 +142,7 @@ export function audience(s) {
   } = s;
   const q = s.deck[s.i];
   return {
+    boardTitle: s.boardTitle || defaultTitle,
     names,
     motion,
     scores,
@@ -168,6 +171,20 @@ export function act(s, { type: t, v }, now = Date.now()) {
   const team = () => int(v, 1),
     phase = (...allowed) => check(allowed.includes(p));
   switch (t) {
+    case "boardTitle": {
+      check(typeof v === "string", "Enter a board title.");
+      const title = v
+        .replace(/[\p{Cc}\p{Cf}]/gu, " ")
+        .replace(/\s+/gu, " ")
+        .trim()
+        .toUpperCase();
+      check(
+        [...title].length <= 40,
+        "Use up to 40 characters for the board title.",
+      );
+      s.boardTitle = title || defaultTitle;
+      break;
+    }
     case "teams":
       s.names = [str(v[0], 18), str(v[1], 18)];
       s.scores = [int(v[2], 99999), int(v[3], 99999)];
@@ -195,8 +212,14 @@ export function act(s, { type: t, v }, now = Date.now()) {
     case "starter": {
       const deck =
         t === "import" ? importDeck(v) : t === "starter" ? starter : s.deck;
-      const { names, volume, muted, motion } = s;
-      Object.assign(s, initial(deck), { names, volume, muted, motion });
+      const { names, volume, muted, motion, boardTitle = defaultTitle } = s;
+      Object.assign(s, initial(deck), {
+        names,
+        volume,
+        muted,
+        motion,
+        boardTitle,
+      });
       break;
     }
     case "start":

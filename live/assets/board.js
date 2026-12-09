@@ -11,6 +11,35 @@ let state,
   joining = false;
 $("code").value =
   new URLSearchParams(location.search).get("room") || localStorage.feudTV || "";
+// Preview just the heading once the TV knows its room. Waiting screens
+// do not count as connected TVs or receive game actions.
+const defaultTitle = $("join-title").textContent;
+let preview, retry;
+function stopPreview() {
+  clearTimeout(retry);
+  const old = preview;
+  preview = null;
+  old?.close();
+}
+function previewTitle() {
+  stopPreview();
+  $("join-title").textContent = defaultTitle;
+  const code = $("code").value.toUpperCase().replace(/\s/g, "");
+  if (joining || !/^[A-Z2-9]{8}$/.test(code)) return;
+  const url = new URL("room/" + code + "?role=title", location.href);
+  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  const ws = (preview = new WebSocket(url));
+  ws.onmessage = ({ data }) => {
+    if (preview === ws)
+      $("join-title").textContent = JSON.parse(data).boardTitle || defaultTitle;
+  };
+  ws.onclose = () => {
+    if (preview === ws) retry = setTimeout(previewTitle, 5000);
+  };
+}
+$("code").addEventListener("input", previewTitle);
+window.addEventListener("pagehide", stopPreview);
+window.addEventListener("pageshow", previewTitle);
 $("join").onsubmit = (e) => {
   e.preventDefault();
   const next = $("code").value.toUpperCase().replace(/\s/g, "");
@@ -21,6 +50,7 @@ $("join").onsubmit = (e) => {
     return;
   }
   joining = true;
+  stopPreview();
   id = next;
   enable($("track").files[0]).catch(() =>
     notice("Audio unavailable. Check the browser sound settings."),
@@ -140,6 +170,13 @@ function clock() {
 }
 setInterval(clock, 120);
 function render({ s, cue: c, survey }) {
+  // A title edit must not interrupt a reveal sequence, strike or music.
+  if (c === "boardTitle" && state) {
+    state.boardTitle = s.boardTitle;
+    if (state.phase === "intro")
+      $("question-text").textContent = s.boardTitle || defaultTitle;
+    return;
+  }
   surveyTV(survey);
   lighting({ ...s, phase: survey?.display ? "survey" : s.phase }, c);
   s.survey = survey;
@@ -187,7 +224,7 @@ function render({ s, cue: c, survey }) {
       ? '<div class="logo">FAMILY<br>FEUD</div><small>LET’S PLAY</small>'
       : esc(s.names[s.winner]) + "<small>CHAMPIONS</small>";
   const labels = {
-    intro: "Welcome to the show",
+    intro: s.boardTitle || defaultTitle,
     ready: "Face-off",
     armed: "Buzzers live",
     face: side + " answers",

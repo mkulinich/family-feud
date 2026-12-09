@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { act, initial, audience } from "./game.js";
+import { act, initial, audience, defaultTitle } from "./game.js";
 import { makePoll, ballot, boards, publicPoll } from "./polls.js";
 const base = "/familyfeud/",
   alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -157,7 +157,7 @@ export class Room extends DurableObject {
     if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return fail("WebSocket required", 426);
     const role = u.searchParams.get("role") || "tv";
-    if (!["host", "tv", "red", "blue", "vote"].includes(role))
+    if (!["host", "tv", "red", "blue", "vote", "title"].includes(role))
       return fail("Unknown screen");
     if (host) await this.ensureCode(id);
     const [client, ws] = Object.values(new WebSocketPair());
@@ -216,6 +216,8 @@ export class Room extends DurableObject {
     const role = this.ctx.getTags(ws)[0],
       p = d.poll,
       info = publicPoll(p, d.code);
+    if (role === "title")
+      return this.push(ws, { boardTitle: d.s.boardTitle || defaultTitle });
     if (role === "vote")
       return this.push(ws, {
         s: {
@@ -393,13 +395,21 @@ export class Room extends DurableObject {
       if (cmd.type?.startsWith("poll")) return this.survey(d, cmd);
       if (
         d.poll?.display &&
-        !["mute", "music", "volume", "motion"].includes(cmd.type)
+        !["mute", "music", "volume", "motion", "boardTitle"].includes(cmd.type)
       )
         throw Error("Hide the audience screen before continuing the game.");
       let cue = "";
       if (cmd.type === "undo") {
         if (!d.undo.length) throw Error("Nothing to undo.");
-        d.s = { ...d.undo.pop(), deck: d.s.deck };
+        d.s = {
+          ...d.undo.pop(),
+          deck: d.s.deck,
+          boardTitle: d.s.boardTitle || defaultTitle,
+        };
+      } else if (cmd.type === "boardTitle") {
+        // Room branding survives gameplay undo, including snapshots from older rooms.
+        act(d.s, cmd);
+        cue = "boardTitle";
       } else {
         const { deck, ...before } = structuredClone(d.s);
         cue = act(d.s, cmd);

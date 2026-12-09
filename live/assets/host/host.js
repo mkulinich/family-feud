@@ -5,7 +5,8 @@ import {
   surveys,
   afterSurveyDraw,
 } from "./surveys.js";
-let surveyScreen = false;
+let surveyScreen = false,
+  titleDraft = "";
 import { $, esc, connect, send, awake, seconds, notice } from "../link.js";
 let id,
   s,
@@ -79,6 +80,7 @@ function start(code, fresh = false) {
     (m) => {
       const prev = s;
       s = m.s;
+      if (m.cue === "boardTitle") titleDraft = "";
       if (prev && s.deck.length > prev.deck.length && s.deck.at(-1).survey) {
         tab = "show";
         next = prev.deck.length;
@@ -191,6 +193,21 @@ function choose() {
 }
 function sound() {
   return (
+    panel(
+      "TV board title",
+      "<h2>" +
+        esc(s.boardTitle || "THE BIG BOARD") +
+        "</h2>" +
+        '<form id="title-form"><label>New title · up to 40 characters<input id="board-title" autocapitalize="characters" placeholder="WOODMARK CHURCH or NEW YEAR 2027" value="' +
+        esc(titleDraft) +
+        '"></label>' +
+        "<p>Shown after the TV room code is entered and on the opening board. A blank title restores THE BIG BOARD.</p>" +
+        row(
+          '<button class="gold">Save title</button>',
+          '<button type="button" id="default-title">Restore default</button>',
+        ) +
+        "</form>",
+    ) +
     panel(
       "Stage lighting · All displays",
       row(
@@ -537,6 +554,11 @@ function tick() {
 }
 setInterval(tick, 150);
 document.addEventListener("submit", (e) => {
+  if (e.target.id === "title-form") {
+    e.preventDefault();
+    send("boardTitle", $("board-title").value);
+    return;
+  }
   if (e.target.id !== "teams") return;
   e.preventDefault();
   send("teams", [
@@ -546,6 +568,9 @@ document.addEventListener("submit", (e) => {
     +$("score1").value,
   ]);
   tab = "show";
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "board-title") titleDraft = e.target.value;
 });
 document.addEventListener("change", async (e) => {
   const el = e.target;
@@ -578,6 +603,10 @@ document.addEventListener("input", (e) => {
 document.addEventListener("click", (e) => {
   const el = e.target.closest("button");
   if (!el) return;
+  if (el.id === "default-title") {
+    send("boardTitle", "");
+    return;
+  }
   if (el.dataset.tab) {
     tab = el.dataset.tab;
     draw();

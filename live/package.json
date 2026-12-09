@@ -8,7 +8,8 @@
     "browser": "node test/browser.js",
     "survey": "node test/survey-browser.js",
     "crowd": "node test/crowd.js",
-    "lighting": "node test/lighting.js"
+    "lighting": "node test/lighting.js",
+    "title": "node test/title.js"
   },
   "license": "MIT",
   "type": "module",
