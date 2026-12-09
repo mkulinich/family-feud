@@ -13,7 +13,7 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 
 ![Host prompt for a rehearsal with 12 votes and five answers](HostPrompt.png)
 
-Read the white host line aloud. Gold **Host only** notes are private directions. The gold **Next step** button names the action before you tap and stays available when you collapse the script. Manual controls remain available throughout.
+Read the white host line aloud. Gold **Host only** notes are private directions. The gold **Next step** button names the action before you tap and stays available when you collapse the script. Manual controls remain available throughout. When the software keyboard opens, the prompt makes room for editing. The timed Fast Money question stays visible.
 
 1. **Open the show.** Introduce both teams. Tap **Choose how to start** for the four TV rules pages, a prepared question or **Ask the audience**.
 2. **Run a survey.** Show the QR code, enter questions and set the time. Open voting and watch the countdown. Voting closes automatically. Ending early requires confirmation. Review the rankings, merge matching answers and exclude unwanted entries. Play the first board now or save the boards for later.

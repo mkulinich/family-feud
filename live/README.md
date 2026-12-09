@@ -134,7 +134,9 @@ With the local server running, use `npm run strikes` for the TV and both score m
 
 ## Rehearse the entire show
 
-Run `npm run guide` for a browser walkthrough from the opening through a phone vote, both Fast Money players and the champions. Run `npm run flip` and `WEBKIT=1 npm run flip` to inspect the numbered face, edge and answer at 4K, interrupt a turn with Undo and check reduced motion. Set `BASE` to test deployed pages.
+See the [three-display review and frame measurements](DISPLAY-REVIEW.md).
+
+Run `npm run guide` for a browser walkthrough from the opening through a phone vote, both Fast Money players and the champions. Run `npm run guide-expiry` to check an empty vote, pause, timeout and Undo. Run `npm run flip` and `WEBKIT=1 npm run flip` to inspect the numbered face, edge and answer at 4K, interrupt a turn with Undo and check reduced motion. Set `BASE` to test deployed pages.
 
 Run `npm run show-profile` on an otherwise idle display computer. It replays game events through the actual display pages with a simulated room connection, a 3840 × 2160 board and two 1920 × 1080 team pages. It reports Chrome compositor draws per second, the 95th percentile and longest frame gaps, and gaps above 25 ms for each scene and screen. Short windows can vary by one frame. For separate visual captures, set `SHOTS` to an existing output directory. Keep screenshots separate from timing runs.
 
