@@ -3,9 +3,15 @@ import { qrcode } from "./qr.js";
 import { $, now } from "./link.js";
 import { voteURL, timeLeft } from "./survey.js";
 let current, code;
+function setText(id, value) {
+  const el = $(id);
+  if (el.textContent !== value) el.textContent = value;
+}
 export function totals(t) {
-  $("voted").textContent =
-    t.people + " participating   ·   " + t.answers + " submitted";
+  setText(
+    "voted",
+    t.people + " participating   ·   " + t.answers + " submitted",
+  );
 }
 export function surveyTV(p) {
   const changed = !current?.display || current.phase !== p?.phase;
@@ -28,23 +34,29 @@ export function surveyTV(p) {
   if (!p?.display) return;
   const open = p.phase === "open",
     closed = p.phase === "review";
-  $("surveyTitle").textContent = closed
-    ? "Answers are in!"
-    : p.prompt ||
-      (open
-        ? p.size === 1
-          ? "Send your answer"
-          : "Answer " + p.size + " questions"
-        : "Join the audience");
+  setText(
+    "surveyTitle",
+    closed
+      ? "Answers are in!"
+      : p.prompt ||
+          (open
+            ? p.size === 1
+              ? "Send your answer"
+              : "Answer " + p.size + " questions"
+            : "Join the audience"),
+  );
   $("surveyTitle").classList.toggle(
     "long",
     $("surveyTitle").textContent.length > 48,
   );
-  $("surveyHelp").textContent = closed
-    ? "The host is preparing the board."
-    : open
-      ? "Scan to answer on your phone."
-      : "Scan now. Questions will appear on your phone.";
+  setText(
+    "surveyHelp",
+    closed
+      ? "The host is preparing the board."
+      : open
+        ? "Scan to answer on your phone."
+        : "Scan now. Questions will appear on your phone.",
+  );
   $("voted").hidden = !open && !closed;
   if (changed) accent($("surveyTitle"));
   totals(p.totals);
@@ -55,7 +67,6 @@ function tick() {
     current?.display && current.phase === "open"
       ? timeLeft(current.until, now())
       : "";
-  if ($("deadline").textContent !== deadline)
-    $("deadline").textContent = deadline;
+  setText("deadline", deadline);
 }
 setInterval(tick, 250);

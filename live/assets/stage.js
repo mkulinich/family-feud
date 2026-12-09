@@ -1,7 +1,7 @@
 import { settle } from "./motion.js";
 import { enableMeterKey } from "./display-meter.js";
 import { impact, stopMotion } from "./impact.js";
-import { paint, W, H, palette } from "./scenery.js";
+import { paint, paintBeam, W, H, palette } from "./scenery.js";
 
 enableMeterKey();
 const role = location.pathname.split("/")[2];
@@ -22,8 +22,33 @@ const fixtures = [],
   flashes = [];
 const vx = (x) => (100 * x) / W + "vw",
   vy = (y) => (100 * y) / H + "vh";
+// A wash is a smooth radial falloff. Share a small alpha texture per
+// color across fixtures, instead of painting multi-megapixel gradients
+// whenever a buzzer or answer changes the gel on all three screens.
+const gels = new Map();
+function gel(color) {
+  if (!gels.has(color)) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const g = c.getContext("2d"),
+      gradient = g.createRadialGradient(128, 128, 0, 128, 128, 127);
+    gradient.addColorStop(0, "rgba(" + palette[color] + ",.66)");
+    gradient.addColorStop(1, "rgba(" + palette[color] + ",0)");
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 256, 256);
+    gels.set(color, c);
+  }
+  return gels.get(color);
+}
 function layer(name, x, y, w, h, color) {
-  const el = document.createElement("div");
+  const wash = name.endsWith("-wash");
+  const el = document.createElement(wash ? "canvas" : "div");
+  if (wash) {
+    const texture = gel(color);
+    el.width = texture.width;
+    el.height = texture.height;
+    el.getContext("2d").drawImage(texture, 0, 0);
+  }
   el.className = name;
   Object.assign(el.style, {
     left: vx(x - w / 2),
@@ -57,6 +82,8 @@ function fixture(x, y, up, color, spread, center, travel, period, phase) {
     height,
     color,
   );
+  const cone = document.createElement("canvas");
+  beam.append(cone);
   const pool = up ? null : layer("pool", x, 755, 390, 158, color);
   const samples = Array.from(
     { length: 97 },
@@ -68,7 +95,8 @@ function fixture(x, y, up, color, spread, center, travel, period, phase) {
       transform:
         "skewX(" +
         Math.atan(
-          ((up ? -1 : 1) * dx * innerWidth * H) / (height * innerHeight * W),
+          ((up ? -1 : 1) * dx * Math.max(1, innerWidth) * H) /
+            (height * Math.max(1, innerHeight) * W),
         ) +
         "rad)",
     }));
@@ -85,7 +113,16 @@ function fixture(x, y, up, color, spread, center, travel, period, phase) {
     y,
     up,
     color,
-    resize: () => motion.effect.setKeyframes(angles()),
+    resize: () => {
+      motion.effect.setKeyframes(angles());
+      // Floor fixtures have a narrower fan from the same lens.
+      paintBeam(
+        cone,
+        color,
+        ((up ? 2 : 1) * spread * Math.max(1, innerWidth) * H) /
+          (height * Math.max(1, innerHeight) * W),
+      );
+    },
   });
 }
 for (const sign of [-1, 1]) {
@@ -141,8 +178,11 @@ for (const sign of [-1, 1]) {
   );
   wash.dataset.team = team ?? side;
   layer("winner-wash", 800 + sign * 634, 75, 640, 765, "gold");
-  const flash = layer("cue-wash", 800 + sign * 634, 75, 520, 765, base);
-  flashes.push(flash);
+  for (const color of ["gold", "red", "blue"]) {
+    if (team !== null && color !== "gold" && color !== base) continue;
+    const el = layer("cue-wash", 800 + sign * 634, 75, 520, 765, color);
+    flashes.push({ el, color, side });
+  }
   // Small independent veils of haze and flecks give depth without a full-screen filter.
   const mist = layer("mist", 800 + sign * 595, 205, 482, 460, light);
   cycle(
@@ -227,7 +267,7 @@ function configure() {
   if (paused || mode === "soft") {
     settle();
     stopMotion();
-    for (const el of flashes) el.getAnimations().forEach((a) => a.cancel());
+    for (const { el } of flashes) el.getAnimations().forEach((a) => a.cancel());
   }
 }
 export function lighting(s, cue = "") {
@@ -253,9 +293,9 @@ export function lighting(s, cue = "") {
   const color =
     cue === "ding" ? "gold" : cue === "hit" ? (focus ? "blue" : "red") : null;
   if (!color || (cue === "hit" && focus == null)) return;
-  flashes.forEach((el, i) => {
+  flashes.forEach(({ el, color: gelColor, side: i }) => {
     el.getAnimations().forEach((a) => a.cancel());
-    el.style.setProperty("--gel", palette[color]);
+    if (gelColor !== color) return;
     const peak = cue === "hit" && team === null && i !== focus ? 0.08 : 0.7;
     el.animate(
       [{ opacity: 0 }, { opacity: peak, offset: 0.08 }, { opacity: 0 }],

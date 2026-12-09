@@ -121,7 +121,7 @@ function tile(i, a, empty = false) {
     el.firstElementChild?.querySelector(".slot__num") &&
     !el.classList.contains("revealed");
   el.dataset.key = key;
-  el.className = "socket";
+  el.classList.add("socket");
   const face = document.createElement("div");
   face.className = "slot" + (empty ? " empty" : a ? " revealed" : "");
   face.innerHTML = empty

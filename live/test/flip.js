@@ -44,7 +44,7 @@ try {
     });
   });
   await act("reveal");
-  await cell.locator(".rotor").waitFor({ state: "attached" });
+  await t.locator("#board .socket.rotor").waitFor({ state: "attached" });
   const times = [0, 150, 245, 295, 355, 455, 600, 705];
   if (process.env.FRAMES)
     for (let i = 0; i <= 42; i++) times.push(Math.round((i * 1000) / 60));
@@ -74,14 +74,16 @@ try {
   }
   await t.setViewportSize({ width: 1920, height: 1080 });
   await h.click("#undo");
-  await cell.locator(":scope > .slot .slot__num").waitFor();
-  assert.equal(await cell.locator(".rotor").count(), 0);
+  await t
+    .locator("#board .socket:not(.rotor):first-child .slot__num")
+    .waitFor();
+  assert.equal(await t.locator("#board .rotor").count(), 0);
   await t.emulateMedia({ reducedMotion: "reduce" });
   await t.locator("body[data-motion=off]").waitFor({ state: "attached" });
   await act("pick");
   await act("reveal");
   await cell.locator(".revealed").waitFor();
-  assert.equal(await cell.locator(".rotor").count(), 0);
+  assert.equal(await t.locator("#board .rotor").count(), 0);
   console.log(
     "4K front, brass edge and answer face, interrupted undo, resize and reduced motion passed.",
   );

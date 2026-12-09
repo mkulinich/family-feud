@@ -45,6 +45,45 @@ try {
   await page.click("#stop");
   assert(await page.isHidden("#takeover"));
   assert(await page.isHidden("#display-meter"));
+  // Sample the actual label tracks. The first frame must conceal the
+  // winner, the hold must be readable and the exit must fade smoothly.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const samples = await page.evaluate(async () => {
+    const { impact } = await import("../impact.js");
+    document.body.dataset.motion = "full";
+    impact(
+      { phase: "final", winner: 0, names: ["Woodmark"], scores: [374] },
+      "final",
+      null,
+    );
+    const labels = document.querySelectorAll(
+      "#victory :is(.call,.champ,.prize)",
+    );
+    const frames = [0, 1200, 4695].map((time) => {
+      for (const a of document.getAnimations()) {
+        a.pause();
+        a.currentTime = time;
+      }
+      return Array.from(labels, (el) => Number(getComputedStyle(el).opacity));
+    });
+    impact({}, "", null);
+    return frames;
+  });
+  assert.deepEqual(samples[0], [0, 0, 0]);
+  assert.deepEqual(samples[1], [1, 1, 1]);
+  assert(samples[2].every((x) => Math.abs(x - 0.5) < 0.02));
+  // Undo can arrive while the side display is waiting for its first draw.
+  await page.evaluate(async () => {
+    const { impact } = await import("../impact.js");
+    impact(
+      { phase: "final", winner: true, name: "Blue", score: 374 },
+      "final",
+      1,
+    );
+    impact({ phase: "play", winner: false }, "undo", 1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  });
+  assert(await page.isHidden("#takeover"));
   assert.deepEqual(errors, []);
   console.log(
     "4K artwork, three strikes, champions, timing report, replay, reduced motion and early exit passed.",

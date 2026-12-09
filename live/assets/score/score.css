@@ -94,11 +94,26 @@ main {
   letter-spacing: 0.09em;
   color: #ffe098;
 }
-.active .frame {
+/* Crossfade the active trim without repainting the scoreboard or
+   its large text shadows whenever a buzzer changes hands. */
+.frame::before {
+  content: "";
+  position: absolute;
+  inset: -0.7vh;
+  pointer-events: none;
+  border: 0.7vh solid #ffbf43;
+  outline: 0.55vh dotted white;
+  outline-offset: 0.65vh;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+
   box-shadow:
     0 0 5vh #fff18c,
     inset 0 0 7vh #ffcf5d;
-  outline-color: white;
+}
+.active .frame::before {
+  opacity: 1;
 }
 .active #turn {
   color: #111e39;
@@ -118,4 +133,9 @@ main {
 #status:not(:empty),
 #notice:not(:empty) {
   padding: 9px 14px;
+}
+
+/* Changing a team label or number leaves the lit frame in place. */
+#screen :is(#round, #score, #turn) {
+  transform: translateZ(0);
 }

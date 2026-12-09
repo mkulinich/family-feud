@@ -15,8 +15,7 @@ $("join").onsubmit = (e) => {
     return notice("Enter the eight-character TV room code.");
   location.search = "?room=" + value;
 };
-function fit() {
-  const labels = [$("name"), $("score")];
+function fit(labels) {
   for (const el of labels) el.style.fontSize = "";
   const sizes = labels.map((el) => {
     const factor = Math.min(1, el.clientWidth / el.scrollWidth);
@@ -71,7 +70,10 @@ function render({ s, cue }) {
     $("turn").textContent = turn;
     accent($("turn"));
   }
-  if (joining || renamed || scored) fit();
+  const changed = [];
+  if (joining || renamed) changed.push($("name"));
+  if (joining || scored) changed.push($("score"));
+  if (changed.length) fit(changed);
 }
 if (id && /^[A-Z2-9]{8}$/.test(id)) {
   awake();
@@ -82,7 +84,7 @@ if (id && /^[A-Z2-9]{8}$/.test(id)) {
     (msg) => ($("status").textContent = msg === "Live" ? "" : msg),
   );
 }
-window.addEventListener("resize", fit);
+window.addEventListener("resize", () => fit([$("name"), $("score")]));
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
   if (e.key.toLowerCase() === "r") location.href = "./";

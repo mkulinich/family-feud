@@ -119,7 +119,25 @@ try {
   assert(await red.isHidden("#victory"));
   await act("undo");
   await phase("steal");
-  assert(await t.isHidden("#takeover"));
+  // An interrupted win must release the artwork on all displays before
+  // a different team wins. In particular, a delayed fade must never
+  // conceal the next celebration.
+  for (const page of [t, red, blue]) {
+    await page.locator("#takeover").waitFor({ state: "hidden" });
+    assert(
+      await page
+        .locator(".show-plate")
+        .evaluateAll(
+          (plates) =>
+            plates.length === 2 &&
+            plates.every(
+              (el) =>
+                getComputedStyle(el).opacity === "0" &&
+                !el.getAnimations().length,
+            ),
+        ),
+    );
+  }
   await act("pick", 1);
   assert(await h.isDisabled('[data-act="miss"]'));
   await act("reveal");

@@ -181,3 +181,52 @@ export function paint(canvas, team, fixtures) {
   }
   canvas.dataset.ready = "true";
 }
+
+// Bake the translucent light and its falloff into one texture. The old
+// masked conic gradient could need a separate render surface per beam.
+// Only the soft light is sampled here. The set, lettering and cards keep
+// the display's native pixel density.
+export function paintBeam(canvas, color, aspect) {
+  if (canvas.dataset.aspect === String(aspect)) return;
+  canvas.dataset.aspect = String(aspect);
+  canvas.width = 384;
+  canvas.height = 768;
+  const g = canvas.getContext("2d");
+  g.scale(canvas.width / aspect, canvas.height);
+  const cone = g.createConicGradient((70 * Math.PI) / 180, aspect / 2, -0.02);
+  for (const [angle, alpha] of [
+    [9, 0],
+    [11, 0.018],
+    [13, 0.07],
+    [14, 0.14],
+    [15.2, 0.2],
+    [16, 0.29],
+    [16.6, 0.26],
+    [17.8, 0.34],
+    [18.2, 0.33],
+    [19.7, 0.42],
+    [20, 0.46],
+    [21.2, 0.35],
+    [22.5, 0.31],
+    [23.1, 0.32],
+    [24, 0.26],
+    [25.3, 0.12],
+    [27.4, 0.045],
+    [31, 0],
+  ])
+    cone.addColorStop(angle / 360, rgba(color, alpha));
+  g.fillStyle = cone;
+  g.fillRect(0, 0, aspect, 1);
+  const falloff = g.createLinearGradient(0, 0, 0, 1);
+  for (const [position, alpha] of [
+    [0, 1],
+    [0.22, 0.7],
+    [0.56, 0.41],
+    [0.82, 0.14],
+    [1, 0],
+  ])
+    falloff.addColorStop(position, "rgba(0,0,0," + alpha + ")");
+  g.globalCompositeOperation = "destination-in";
+  g.fillStyle = falloff;
+  g.fillRect(0, 0, aspect, 1);
+}

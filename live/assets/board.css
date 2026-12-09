@@ -267,11 +267,20 @@ body {
     0 0.12vh 0.12vh #ffffff2b;
 }
 .socket > .slot,
-.rotor,
-.rotor > .slot,
-.rotor > .money-face {
+.socket > .money-face {
   position: absolute;
   inset: 0;
+}
+/* Keep the frame bulbs, static cards and changing scores on independent
+   layers. Turning a single card should not rasterize the oval again. */
+.lit .board-frame::before,
+.lit .socket > .slot:not(.empty),
+.lit .socket > .money-face,
+.lit .score-pill,
+.lit #pot,
+.lit #total,
+.lit .question-text {
+  transform: translateZ(0);
 }
 .rotor {
   z-index: 2;
@@ -388,8 +397,10 @@ body {
     0 0 6vh rgba(240, 169, 59, 0.5),
     inset 0 0 5vh rgba(255, 255, 255, 0.15);
   padding: 4vh 5vw;
-  display: flex;
-  flex-direction: column;
+  /* Size the frame once to the tallest rules page. Only the copy
+     changes as the host advances. */
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   gap: 2vh;
 }
 .instructions__header {
@@ -402,14 +413,16 @@ body {
   padding-bottom: 1.5vh;
 }
 .instructions__page {
-  display: none;
-  flex: 1;
+  grid-area: 2 / 1;
+  visibility: hidden;
+  display: flex;
+  transform: translateZ(0);
   flex-direction: column;
   justify-content: center;
   gap: 2vh;
 }
 .instructions__page.is-active {
-  display: flex;
+  visibility: inherit;
   animation: page-fade 280ms ease;
 }
 @keyframes page-fade {
@@ -466,6 +479,8 @@ body {
   opacity: 0.85;
 }
 .instructions__footer {
+  grid-row: 3;
+  transform: translateZ(0);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -634,6 +649,7 @@ body {
 .score-pill {
   transition: transform 250ms ease-out;
 }
+.lit .score-pill.active,
 .score-pill.active {
   box-shadow:
     0 0 0 0.45vh #fff5bd,
@@ -853,6 +869,16 @@ summary {
   outline: 0.45vh dotted #ffe6a8;
   outline-offset: 0.7vh;
   box-shadow: 0 0 5vh #ffa42b55;
+}
+/* Keep the QR and illuminated surround out of live vote/countdown paints. */
+.invitation > div,
+.invitation aside,
+#deadline,
+#voted {
+  transform: translateZ(0);
+}
+#deadline {
+  display: inline-block;
 }
 .invitation .kicker {
   font: 800 2.2vh system-ui;

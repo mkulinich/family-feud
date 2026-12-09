@@ -17,8 +17,8 @@ root.innerHTML = `
 </div>
 <div id="victory" class="scene" hidden>
   <img class="plate" alt="" src="${art("arena")}">
-  <div class="sweep left"></div><div class="sweep right"></div><div class="foil left"></div><div class="foil right"></div>
-  <div class="foil left near"></div><div class="foil right near"></div>
+  <div class="sweep left"></div><div class="sweep right"></div><img class="foil left" alt="" src="${art("foil")}"><img class="foil right" alt="" src="${art("foil")}">
+  <img class="foil left near" alt="" src="${art("foil")}"><img class="foil right near" alt="" src="${art("foil")}">
   <img class="crown" alt="" src="${art("crown")}">
   <div class="call"></div><div class="champ"><span></span></div><div class="prize"></div>
 </div>
@@ -29,8 +29,6 @@ document.body.append(root);
 const strikes = root.querySelector("#strikes"),
   victory = root.querySelector("#victory"),
   name = victory.querySelector(".champ span");
-const preload = new Image();
-preload.src = art("foil");
 // Keep opaque sets on their own layers. Switching opacity avoids
 // laying out a new 4K backdrop with every strike.
 const plates = [strikes, victory].map((scene) => {
@@ -40,26 +38,57 @@ const plates = [strikes, victory].map((scene) => {
   return img;
 });
 export const ready = Promise.all(
-  [...plates, ...root.querySelectorAll("img"), preload].map((img) =>
+  [...plates, ...root.querySelectorAll("img")].map((img) =>
     img.decode().catch(() => {}),
   ),
 );
-// Prime the compositor during setup. A short, sub-pixel-opacity animation
-// lets it rasterize the sets before the first real cue. Cancel on any cue.
-const warmups = [];
+// Decoding alone still leaves the first perspective draw and texture
+// upload on the cue. Exercise those paths during setup at at most one
+// alpha level. Temporary copies are decorative and never enter the game.
+const warmups = new Set();
 ready.then(() => {
-  if (!root.hidden || document.hidden || document.body.dataset.motion === "off")
+  if (
+    !root.hidden ||
+    document.hidden ||
+    document.body.dataset.motion !== "full"
+  )
     return;
-  for (const plate of plates)
-    warmups.push(
-      plate.animate([{ opacity: 0 }, { opacity: 0.001 }, { opacity: 0 }], 240),
+  const art = [
+    ...plates,
+    ...[".x", ".crown", ".foil"].map((selector) =>
+      root.querySelector(selector),
+    ),
+  ];
+  art.forEach((source, i) => {
+    const copy = !plates.includes(source);
+    const el = copy ? source.cloneNode(false) : source;
+    if (copy) {
+      el.className = "show-plate";
+      el.style.width = "40vw";
+      el.style.height = "auto";
+      el.hidden = false;
+      document.body.insertBefore(el, root);
+    }
+    const a = el.animate(
+      [
+        { opacity: 0, transform: "perspective(110vh) rotateX(1deg)" },
+        { opacity: 1 / 255 },
+        { opacity: 0, transform: "perspective(110vh) rotateX(12deg)" },
+      ],
+      { duration: 120, delay: i * 75 },
     );
+    warmups.add(a);
+    const cleanup = () => {
+      warmups.delete(a);
+      if (copy) el.remove();
+    };
+    a.finished.then(cleanup, cleanup);
+  });
 });
 const flights = [];
 let timer;
 function end() {
   clearTimeout(timer);
-  for (const a of warmups.splice(0)) a.cancel();
   for (const plate of plates) plate.style.opacity = "0";
   for (const a of flights) a.cancel();
   flights.length = 0;
@@ -78,8 +107,9 @@ function fit() {
       parseFloat(getComputedStyle(name).fontSize) * factor * 0.98 + "px";
 }
 window.addEventListener("resize", fit);
-function show(win, label, detail, points, duration, after = end) {
+function show(win, label, detail, points, duration, after = end, elapsed = 0) {
   end();
+  for (const a of warmups) a.cancel();
   root.hidden = false;
   root.dataset.kind = win ? "win" : "miss";
   const scene = win ? victory : strikes,
@@ -96,20 +126,35 @@ function show(win, label, detail, points, duration, after = end) {
     strikes.dataset.count = detail;
     strikes.querySelectorAll(".x").forEach((x, i) => (x.hidden = i >= detail));
   }
-  timer = setTimeout(after, duration);
+  timer = setTimeout(after, Math.max(0, duration - elapsed));
   const mode = document.body.dataset.motion;
   if (mode === "off") return;
-  // Only blend the full frame for the last few frames of the return to play.
-  for (const layer of [root, plate])
-    flights.push(
-      layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 210,
-        easing: "ease-in-out",
-        delay: duration - 210,
-        fill: "forwards",
-      }),
+  // Fading the whole moving group needs an extra full-screen render
+  // surface. Fade the plate and labels separately. The moving marks,
+  // sweeps, ribbons and flare already exit on their own timelines.
+  // One opacity track per surface lets the compositor run both the
+  // entrance and exit without competing animations on the same property.
+  function fade(layer, start = 0, rise = 0, easing = ease) {
+    const entry = rise
+      ? [
+          { opacity: 0, offset: 0 },
+          { opacity: 0, offset: start / duration, easing },
+          { opacity: 1, offset: (start + rise) / duration },
+        ]
+      : [{ opacity: 1 }];
+    fly(
+      layer,
+      [
+        ...entry,
+        { opacity: 1, offset: 1 - 210 / duration, easing: "ease-in-out" },
+        { opacity: 0 },
+      ],
+      duration,
     );
-  if (mode === "soft") return;
+  }
+  fade(plate);
+  if (mode === "soft") return fade(root);
+  fade(call, 90, 340);
   for (const light of scene.querySelectorAll(".sweep")) {
     const side = light.classList.contains("left") ? 1 : -1;
     fly(
@@ -137,10 +182,7 @@ function show(win, label, detail, points, duration, after = end) {
   }
   fly(
     call,
-    [
-      { transform: "translate3d(0,5vh,0)", opacity: 0 },
-      { transform: "none", opacity: 1 },
-    ],
+    [{ transform: "translate3d(0,5vh,0)" }, { transform: "none" }],
     340,
     90,
     ease,
@@ -180,11 +222,19 @@ function show(win, label, detail, points, duration, after = end) {
           },
           { transform: "scale(.78)", opacity: 0 },
         ],
-        duration,
+        duration - (newest && detail > 1 ? 45 : 0),
         newest && detail > 1 ? 45 : 0,
       );
     });
   } else {
+    fade(scene.querySelector(".crown"));
+    fade(
+      name.parentElement,
+      55,
+      (duration - 55) * 0.14,
+      "cubic-bezier(.24,.6,.29,1)",
+    );
+    fade(scene.querySelector(".prize"), 280, 450);
     fly(
       scene.querySelector(".crown"),
       [
@@ -209,22 +259,18 @@ function show(win, label, detail, points, duration, after = end) {
       [
         {
           transform: "scale(.78) translateY(4vh)",
-          opacity: 0,
           easing: "cubic-bezier(.24,.6,.29,1)",
         },
-        { transform: "scale(1.04)", opacity: 1, offset: 0.14, easing: ease },
+        { transform: "scale(1.04)", offset: 0.14, easing: ease },
         { transform: "scale(1)", offset: 0.25 },
         { transform: "scale(1.04)" },
       ],
-      duration,
+      duration - 55,
       55,
     );
     fly(
       scene.querySelector(".prize"),
-      [
-        { transform: "translate3d(0,12vh,0)", opacity: 0 },
-        { transform: "none", opacity: 1 },
-      ],
+      [{ transform: "translate3d(0,12vh,0)" }, { transform: "none" }],
       450,
       280,
       ease,
@@ -258,13 +304,15 @@ function show(win, label, detail, points, duration, after = end) {
               "deg)",
           },
         ],
-        duration * (near ? 1 : 0.89),
+        near ? duration - 135 : duration * 0.89,
         near ? 135 : 0,
       );
     }
   }
+  if (elapsed) for (const a of flights) a.currentTime = elapsed;
 }
 export function stopMotion() {
+  for (const a of warmups) a.cancel();
   for (const a of flights) a.cancel();
   flights.length = 0;
 }
@@ -301,7 +349,23 @@ export function impact(s, cue, team, previous) {
       : tv && !final
         ? "+" + s.pot + " POINTS"
         : (tv ? s.scores[s.winner] : s.score) + " TOTAL";
-    show(true, title, winner, points, final ? 4800 : 3100);
+    const duration = final ? 4800 : 3100;
+    if (tv || document.body.dataset.motion !== "full")
+      return show(true, title, winner, points, duration);
+    // A Fast Money win can upload three sets at once on a shared GPU.
+    // Give the board the first draw, then the two side displays. Seek
+    // into the same choreography so the title, prize and exit stay on
+    // their original beats. Undo and new cues cancel this same timer.
+    end();
+    const start = performance.now();
+    timer = setTimeout(
+      () => {
+        const elapsed = performance.now() - start;
+        if (document.hidden || elapsed >= duration) return;
+        show(true, title, winner, points, duration, end, elapsed);
+      },
+      (team + 1) * 18,
+    );
   };
   if (cue === "strike" || cue === "failed") {
     const failed = cue === "failed";

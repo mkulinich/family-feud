@@ -194,7 +194,23 @@ try {
         20,
       ]),
     );
-    for (let j = 0; j < 10; j++)
+    for (let j = 0; j < 10; j++) {
+      // Optional stress pass. All three pages must show the winner before
+      // we interrupt, restore the last hidden score and repeat the cue.
+      // Keep the normal benchmark identical for before/after comparisons.
+      if (k && j === 9 && process.env.REPEAT_WINS && !shots) {
+        const count = Number(process.env.REPEAT_WINS);
+        assert(Number.isSafeInteger(count) && count > 0);
+        const before = structuredClone(s);
+        for (let n = 1; n <= count; n++) {
+          await scene("repeatWin" + n, 1540, "flip", 0);
+          for (const page of pages) assert(await page.isVisible("#victory"));
+          Object.assign(s, structuredClone(before));
+          send("undo");
+          await sleep(400);
+          for (const page of pages) assert(await page.isHidden("#takeover"));
+        }
+      }
       await scene(
         k && j === 9
           ? "fastWin"
@@ -207,6 +223,7 @@ try {
         0,
         k && j === 9 ? 1660 : 475,
       );
+    }
     if (!k) await scene("handoff", 650, "second");
   }
   await scene("champions", 5100, "finish", 0, 1200);

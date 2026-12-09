@@ -47,6 +47,13 @@ export function accent(el, kind = "enter", delay = 0) {
 // coordinates, independently timed halves, JS frame loop or mid-turn DOM swap.
 export function turn(socket, back, animate) {
   const front = socket.firstElementChild;
+  // An undo or correction can replace a card while it is still turning.
+  // Only the current answer may settle into this socket.
+  if (socket.classList.contains("rotor")) {
+    for (const el of socket.children) accents.get(el)?.cancel();
+    socket.classList.remove("rotor");
+    animate = false;
+  }
   if (
     !animate ||
     !front ||
@@ -56,13 +63,13 @@ export function turn(socket, back, animate) {
     socket.replaceChildren(back);
     return;
   }
-  const rotor = document.createElement("div"),
-    edge = document.createElement("i");
-  rotor.className = "rotor";
+  // Keep the already painted number in its original layer. Moving it
+  // through a temporary parent invalidates that layer on the first frame.
+  const edge = document.createElement("i");
+  socket.classList.add("rotor");
   edge.className = "rim";
   front.setAttribute("aria-hidden", "true");
-  rotor.append(front, back, edge);
-  socket.replaceChildren(rotor);
+  socket.append(back, edge);
   // Project each surface directly. WebKit can flatten nested preserve-3d
   // layers and show the mirrored answer through the number. All surfaces
   // start on the same document timeline with identical angular motion.
@@ -102,7 +109,10 @@ export function turn(socket, back, animate) {
       { duration: 710, fill: "both" },
       el === back
         ? () => {
-            if (rotor.parentNode === socket) socket.replaceChildren(back);
+            if (back.parentNode !== socket) return;
+            front.remove();
+            edge.remove();
+            socket.classList.remove("rotor");
           }
         : undefined,
     );

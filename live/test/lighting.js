@@ -64,6 +64,21 @@ try {
       document.querySelector(".beam").getAnimations().includes(a),
     ),
   );
+  // A moving canvas can still be blank. Check that every cone has a
+  // luminous core and fades towards the floor after sizing the display.
+  for (const p of displays) {
+    const beams = await p.locator(".beam canvas").evaluateAll((nodes) =>
+      nodes.map((c) => {
+        const g = c.getContext("2d");
+        const alpha = (y) =>
+          g.getImageData(c.width / 2, Math.floor(c.height * y), 1, 1).data[3];
+        return [alpha(0.22), alpha(0.9)];
+      }),
+    );
+    assert(beams.length > 0);
+    for (const [core, tail] of beams)
+      assert(core > 45 && tail < core / 2, JSON.stringify([core, tail]));
+  }
   await compare(true);
   await h.click("[data-tab=sound]");
   for (const v of ["soft", "off", "full"]) {
