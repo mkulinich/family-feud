@@ -1,0 +1,53 @@
+name: SurveyHost
+options:
+  deploymentTarget:
+    iOS: '17.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    DEVELOPMENT_TEAM: M535B7PNZW
+    TARGETED_DEVICE_FAMILY: "2"
+    SUPPORTS_MACCATALYST: NO
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: '2'
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  SurveyHost:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "2"
+        PRODUCT_BUNDLE_IDENTIFIER: org.kulinichtech.surveyshowhost
+        INFOPLIST_KEY_CFBundleDisplayName: KT Survey Host
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY[sdk=iphoneos*]: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]: KT Survey Show Host App Store
+  HostUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: SurveyHost
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "2"
+        PRODUCT_BUNDLE_IDENTIFIER: org.kulinichtech.surveyshowhost.tests
+schemes:
+  SurveyHost:
+    build:
+      targets:
+        SurveyHost: all
+    test:
+      targets: [HostUITests]
+    archive:
+      config: Release

@@ -1,0 +1,195 @@
+import SwiftUI
+
+struct LiveShow: View {
+  @EnvironmentObject var r: Room
+  @State private var confirmAward: Int?
+  var body: some View {
+    if r.phase == "fast" {
+      FastMoney()
+    } else {
+      HStack(spacing: 12) {
+        score(0)
+        VStack {
+          Text("BANK").font(.caption.bold())
+          Text(String(r.game["pot"].int)).font(.title.bold())
+        }.frame(width: 88)
+        score(1)
+      }
+      if ["intro", "final"].contains(r.phase) {
+        Columns {
+          Panel(r.phase == "intro" ? "Opening" : "Champions") {
+            Text(
+              r.phase == "intro"
+                ? "Ready for the face-off?" : r.team(r.game["winner"].int) + " wins!"
+            ).font(.title.bold())
+            Text(
+              "Set team names and questions, or ask the audience to build the board. Start a round when your players are ready."
+            )
+            Action("Ask the audience") { r.page = .survey }
+            Action("Connect displays") { r.pair = true }
+          }
+        } right: {
+          Panel("Run the show") { ChooseRound() }
+        }
+      } else {
+        Columns {
+          board
+        } right: {
+          controls
+        }
+      }
+    }
+  }
+  func score(_ i: Int) -> some View {
+    HStack {
+      Text(r.team(i)).font(.title2.bold())
+      Spacer()
+      Text(String(r.game["scores"][i].int)).font(.largeTitle.bold().monospacedDigit())
+    }.padding(.horizontal, 20).frame(minHeight: 70).background(
+      Color.team(i), in: RoundedRectangle(cornerRadius: 14)
+    ).overlay(
+      RoundedRectangle(cornerRadius: 14).stroke(
+        !r.game["side"].empty && r.game["side"].int == i ? Color.gold : .clear, lineWidth: 3))
+  }
+  var board: some View {
+    let q = r.question
+    let can = ["face", "play", "steal", "won"].contains(r.phase)
+    return Panel("Round \(r.game["n"].int)  ·  \(r.game["mult"].int)× points") {
+      Text(q["q"].text).font(.title2.bold())
+      Action(r.game["visible"].yes ? "Hide question on TV" : "Show question on TV") {
+        r.send("question")
+      }
+      Text(
+        r.phase == "won"
+          ? "Scores are locked. Reveal remaining answers for the audience."
+          : "Select privately, then tap Reveal."
+      ).foregroundStyle(.secondary).font(.subheadline)
+      ForEach(q["a"].list.indices, id: \.self) { i in
+        let a = q["a"][i]
+        let shown = r.game["shown"].list.contains { $0.int == i }
+        Button {
+          r.selected = i
+        } label: {
+          HStack {
+            Text(shown ? "✓" : String(i + 1)).foregroundStyle(Color.gold).frame(width: 25)
+            Text(a[0].text)
+            Spacer()
+            Text(String(a[1].int)).bold()
+          }.padding(13).background(
+            r.selected == i ? Color.steel : Color.ink, in: RoundedRectangle(cornerRadius: 10)
+          ).overlay(
+            RoundedRectangle(cornerRadius: 10).stroke(
+              r.selected == i ? Color.gold : .clear, lineWidth: 2))
+        }.buttonStyle(.plain).disabled(!can || shown).opacity(shown ? 0.52 : 1).accessibilityLabel(
+          "Select " + a[0].text)
+      }
+    }
+  }
+  var controls: some View {
+    let side = r.game["side"].int
+    let who = r.team(side)
+    let other = r.team(1 - side)
+    return VStack(spacing: 14) {
+      Panel("Next action") {
+        if let i = r.selected {
+          Action("Reveal " + r.question["a"][i][0].text, .gold) { r.send("reveal", i) }
+        }
+        switch r.phase {
+        case "ready":
+          Text(
+            r.game["sudden"].yes
+              ? "Sudden death. Only the top answer wins."
+              : "Read the question, then arm the buzzers."
+          ).font(.title3)
+          Action("Arm buzzers", .gold) { r.send("arm") }
+        case "armed":
+          Text("Listening for the first buzz").font(.title2.bold())
+          Text("Use the physical buttons or choose the first player.")
+          sides("hit", "")
+        case "face":
+          Text(who + " answers").font(.title.bold())
+          Action("Miss · No strike", .team(0)) { r.send("miss") }
+          Action("Reset buzzers") { r.send("arm") }
+        case "choice":
+          Text(who + " chooses").font(.title.bold())
+          Action("Play · " + who, .gold) { r.send("play", side) }
+          Action("Pass to " + other) { r.send("play", 1 - side) }
+        case "play":
+          Text(who + " plays").font(.title.bold())
+          Text("\(r.game["strikes"].int) of 3 strikes")
+          Action("Strike", .team(0)) { r.send("miss") }
+        case "steal":
+          Text(who + " can steal").font(.title.bold())
+          Action("Miss · " + other + " keeps the bank", .team(0)) { r.send("miss") }
+        case "won":
+          let pot = r.game["pot"].int
+          Text(who + " wins \(pot) " + (pot == 1 ? "point" : "points")).font(.title.bold())
+          Action("Reveal remaining answers") { r.send("rest") }.disabled(
+            r.game["shown"].list.count == r.question["a"].list.count)
+          ChooseRound()
+        default: EmptyView()
+        }
+      }
+      if r.phase != "won" {
+        Panel("Round controls") {
+          HStack {
+            ForEach(1...3, id: \.self) { n in
+              Action("\(n)×", r.game["mult"].int == n ? .gold : .steel) { r.send("mult", n) }
+            }
+          }
+          DisclosureGroup("Override team or award bank") {
+            VStack {
+              Text("Choosing a team to play resets strikes.")
+              sides("play", "Play · ")
+              sides("award", "Award · ")
+            }.padding(.top)
+          }
+        }
+      }
+    }.confirmationDialog(
+      "Award the bank now?",
+      isPresented: Binding(get: { confirmAward != nil }, set: { if !$0 { confirmAward = nil } }),
+      presenting: confirmAward
+    ) { i in Button("Award to " + r.team(i)) { r.send("award", i) } }
+  }
+  func sides(_ type: String, _ prefix: String) -> some View {
+    HStack {
+      ForEach(0..<2, id: \.self) { i in
+        Action(prefix + r.team(i), .team(i)) {
+          if type == "award" { confirmAward = i } else { r.send(type, i) }
+        }
+      }
+    }
+  }
+}
+struct ChooseRound: View {
+  @EnvironmentObject var r: Room
+  var body: some View {
+    let deck = r.game["deck"].list
+    let used = Set(r.game["used"].list.map(\.int))
+    let available = deck.indices.filter { !used.contains($0) }
+    let i = r.next ?? available.first(where: { deck[$0]["survey"].yes }) ?? available.first ?? 0
+    Text("Next question").font(.subheadline).foregroundStyle(.secondary)
+    Menu {
+      ForEach(deck.indices, id: \.self) { j in
+        Button(
+          (used.contains(j) ? "✓ " : "") + (deck[j]["survey"].yes ? "Audience · " : "") + "\(j+1). "
+            + deck[j]["q"].text
+        ) { r.next = j }
+      }
+    } label: {
+      HStack {
+        Text(r.game["deck"][i]["q"].text).multilineTextAlignment(.leading)
+        Spacer()
+        Image(systemName: "chevron.up.chevron.down")
+      }.padding().background(Color.ink, in: RoundedRectangle(cornerRadius: 11))
+    }
+    Action("Start round \(r.game["n"].int+1)", .gold) { r.send("start", i) }
+    HStack {
+      Action("Sudden death") { r.send("sudden", i) }
+      Action("Crown winner") { r.send("finish") }.disabled(
+        r.game["scores"][0].int == r.game["scores"][1].int)
+    }
+    Action("Start Fast Money") { r.send("fast") }
+  }
+}
