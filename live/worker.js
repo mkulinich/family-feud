@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { act, initial, audience, defaultTitle } from "./game.js";
-import { audienceCode } from "./assets/survey.js";
+import { hostPrompt } from "./host-prompt.js";
+import { audienceCode, clean } from "./assets/survey.js";
 import { makePoll, ballot, boards, publicPoll, suggestions } from "./polls.js";
 const base = "/familyfeud/",
   alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -338,8 +339,11 @@ export class Room extends DurableObject {
         : { ...info, totals };
 
     const host = this.host(ws);
+    const venue = d.venue ?? "Woodmark";
     this.push(ws, {
-      s: host ? d.s : audience(d.s),
+      s: host
+        ? { ...d.s, venue, hostPrompt: hostPrompt(d.s, venue) }
+        : audience(d.s),
       survey,
       undo: host && !!d.undo.length,
       rev: d.rev,
@@ -520,6 +524,14 @@ export class Room extends DurableObject {
       if (cmd.rev !== d.rev && !sameArm) {
         this.send(ws, d);
         throw Error("Board changed. Check the current play.");
+      }
+      if (cmd.type === "venue") {
+        // Private room setting. Leave the TV, buzzers, and gameplay undo untouched.
+        d.venue = cmd.v === "" ? "" : clean(cmd.v, 40);
+        this.write(d);
+        for (const w of this.ctx.getWebSockets("host"))
+          this.send(w, d, "venue");
+        return;
       }
       if (cmd.type === "audienceCode") return await this.changeCode(ws, cmd);
       if (cmd.type?.startsWith("poll")) return this.survey(d, cmd);

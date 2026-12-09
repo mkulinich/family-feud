@@ -9,6 +9,16 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 5. Under **Audience**, share only the public QR or public voting code. Enter one or more questions and a duration. Close early or wait for the deadline. Review the private results, combine equivalent labels, then save or play. One vote earns one point before the round multiplier.
 6. After closing the app, select **Resume** on the same iPad. The app lists the twelve most recent games. Host access expires after 30 days and can be lost if the app is deleted. Export important decks. Keep a charger handy because the console keeps the screen awake.
 
+### Read the host prompt
+
+![Host prompt for a rehearsal with 12 votes and five answers](HostPrompt.png)
+
+Start a round in **Live show**. The private **Host prompt** stays at the bottom as you scroll. Read the introduction, arm the buzzers and ask the question. After a buzz, the script follows the face-off, play or pass, strikes, steal and round result. Tap **Round intro** to reread the opening and **Live cue** to return. Collapse the panel when you need more room.
+
+The location defaults to **Woodmark**. Change or clear it under **Stage & sound → Host prompt** on iPad or **Music & rules → Host prompt** in Safari. Tap **Save location**. This setting is separate from the public TV title.
+
+For each newly saved audience board, the introduction counts everyone who submitted or voted on that question once, including votes outside the final eight. It uses the final board size and current multiplier. Older boards without a saved count say “our audience.” Starter and CSV questions omit the audience count. The prompt is for the host to read aloud and never appears on the TV, score monitors or audience phones.
+
 ### Let people vote for each other’s answers
 
 In **Audience**, sharing is on by default for new surveys. A typed answer appears immediately on other audience phones. Each person can enter a new answer or tap **Vote** beside an existing one. Both count as one vote. Only the host sees the counts. Multiple-choice questions still use your fixed options.

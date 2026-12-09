@@ -401,3 +401,41 @@ article {
     grid-column: 1/-1;
   }
 }
+
+html {
+  scroll-padding-bottom: var(--script-height, 0px);
+}
+#body {
+  padding-bottom: var(--script-height, 0px);
+}
+#script {
+  position: fixed;
+  z-index: 4;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 1170px;
+  margin: auto;
+  padding: 6px max(20px, env(safe-area-inset-left))
+    max(10px, env(safe-area-inset-bottom));
+  background: #13213b;
+  border-top: 2px solid #ffcd66;
+  box-shadow: 0 -6px 24px #04091466;
+}
+#script small {
+  margin-right: auto;
+  letter-spacing: 0.12em;
+  font-weight: 750;
+}
+#script button {
+  min-height: 44px;
+  padding: 6px 14px;
+}
+#spoken {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 600;
+  max-height: 25dvh;
+  overflow: auto;
+}

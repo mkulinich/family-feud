@@ -35,6 +35,14 @@ Typed responses are visible immediately, before host review. For independent or 
 7. Tap **Save and play first board** or **Save boards for later**. The audience screen clears. Read the prompt, arm the buzzers and run the usual face-off. Unplayed audience questions come first in the next-question selector. Phones can remain open for the next survey. The original Fast Money set stays in place.
 8. Saving or discarding clears individual submissions from the active ballot table. Saved ranked questions stay in the room deck. Export the deck before replacing it. CSV exports contain question, answer and points only, so reimported questions follow the normal deck rules.
 
+## Read the host prompt
+
+Start a round in **Live show**. The private **Host prompt** stays at the bottom as you scroll. Read the introduction, arm the buzzers and ask the question. After a buzz, the script follows the face-off, play or pass, strikes, steal and round result. Tap **Round intro** to reread the opening and **Live cue** to return. Collapse the panel when you need more room.
+
+The location defaults to **Woodmark**. Change or clear it under **Stage & sound → Host prompt** on iPad or **Music & rules → Host prompt** in Safari. Tap **Save location**. This setting is separate from the public TV title.
+
+For each newly saved audience board, the introduction counts everyone who submitted or voted on that question once, including votes outside the final eight. It uses the final board size and current multiplier. Older boards without a saved count say “our audience.” Starter and CSV questions omit the audience count. The prompt is for the host to read aloud and never appears on the TV, score monitors or audience phones.
+
 ## Name the TV board
 
 Open **Stage & sound** on the iPad or **Music & rules** in Safari. Under **TV board title**, enter up to 40 characters and tap **Save title**. The TV uses uppercase lettering, for example **WOODMARK CHURCH** or **NEW YEAR 2027**. Use **Restore** to bring back **THE BIG BOARD**.

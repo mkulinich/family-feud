@@ -6,6 +6,9 @@ import {
   afterSurveyDraw,
 } from "./surveys.js";
 let surveyScreen = false,
+  venueDraft,
+  showIntro = false,
+  expanded = true,
   titleDraft = "";
 import { $, esc, connect, send, awake, seconds, notice } from "../link.js";
 let id,
@@ -80,6 +83,11 @@ function start(code, fresh = false) {
     (m) => {
       const prev = s;
       s = m.s;
+      if (prev?.hostPrompt?.line !== s.hostPrompt?.line) showIntro = false;
+      if (m.cue === "venue") {
+        venueDraft = undefined;
+        notice("Host location saved");
+      }
       if (m.cue === "boardTitle") titleDraft = "";
       if (prev && s.deck.length > prev.deck.length && s.deck.at(-1).survey) {
         tab = "show";
@@ -207,6 +215,12 @@ function sound() {
           '<button type="button" id="default-title">Restore default</button>',
         ) +
         "</form>",
+    ) +
+    panel(
+      "Host prompt",
+      '<form id="venue-form"><label>Place or group · up to 40 characters<input id="venue" maxlength="40" value="' +
+        esc(venueDraft ?? s.venue ?? "") +
+        '"></label><p>Used only in your spoken introduction. Leave blank to skip the location.</p><button class="gold">Save location</button></form>',
     ) +
     panel(
       "Stage lighting · All displays",
@@ -525,7 +539,37 @@ function fast() {
     "</div></div>"
   );
 }
+function drawPrompt() {
+  const prompt = s.hostPrompt;
+  $("script").hidden = tab !== "show" || surveyScreen || !prompt;
+  if ($("script").hidden) return;
+  $("intro-toggle").hidden = !expanded || prompt.line === prompt.intro;
+  $("intro-toggle").textContent = showIntro ? "Live cue" : "Round intro";
+  $("script-toggle").textContent = expanded ? "Hide" : "Show";
+  $("script-toggle").setAttribute("aria-expanded", String(expanded));
+  $("spoken").hidden = !expanded;
+  const text = showIntro ? prompt.intro : prompt.line;
+  if ($("spoken").textContent !== text) {
+    $("spoken").textContent = text;
+    $("spoken").scrollTop = 0;
+  }
+}
+$("intro-toggle").onclick = () => {
+  showIntro = !showIntro;
+  drawPrompt();
+};
+$("script-toggle").onclick = () => {
+  expanded = !expanded;
+  drawPrompt();
+};
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty(
+    "--script-height",
+    $("script").offsetHeight + "px",
+  );
+}).observe($("script"));
 function draw() {
+  drawPrompt();
   document
     .querySelectorAll("[data-tab]")
     .forEach((el) => el.classList.toggle("active", tab === el.dataset.tab));
@@ -554,6 +598,11 @@ function tick() {
 }
 setInterval(tick, 150);
 document.addEventListener("submit", (e) => {
+  if (e.target.id === "venue-form") {
+    e.preventDefault();
+    send("venue", $("venue").value.trim());
+    return;
+  }
   if (e.target.id === "title-form") {
     e.preventDefault();
     send("boardTitle", $("board-title").value);
@@ -570,6 +619,7 @@ document.addEventListener("submit", (e) => {
   tab = "show";
 });
 document.addEventListener("input", (e) => {
+  if (e.target.id === "venue") venueDraft = e.target.value;
   if (e.target.id === "board-title") titleDraft = e.target.value;
 });
 document.addEventListener("change", async (e) => {

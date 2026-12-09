@@ -68,12 +68,38 @@ try {
   assert(!(await tv.locator("body").innerText()).includes("Strawberry"));
   await b.reload();
   await wait(b, "✓ Submitted");
+  await a.locator('[data-i="1"] input[name=answer]').fill("Seattle");
+  await a
+    .locator('[data-i="1"] button')
+    .filter({ hasText: "Submit answer" })
+    .click();
+  await wait(h, "Seattle · 1");
   await click(h, "Close voting now");
   await wait(h, "Review the top answers");
   await wait(a, "Time’s up!");
   assert.equal(await a.locator(".suggestion").count(), 0);
   assert.equal(await h.locator("#preview0 strong").first().innerText(), "3");
   await click(h, "Save and play first board");
+  await h.locator("#spoken").waitFor();
+  assert.match(
+    await h.innerText("#spoken"),
+    /4 people at Woodmark.*top 2 answers/s,
+  );
+  assert.doesNotMatch(
+    await tv.locator("body").innerText(),
+    /We asked|Woodmark/,
+  );
+  h.once("dialog", (d) => d.accept());
+  await h.locator('[data-act=award][data-v="0"]').evaluate((el) => el.click());
+  await click(h, "Start round 2");
+  await h.locator("#spoken").filter({ hasText: "Name a city." }).waitFor();
+  assert.match(
+    await h.innerText("#spoken"),
+    /one person at Woodmark.*two points/s,
+  );
+  console.log(
+    "Four voters on the first question, one on the second, correct double points.",
+  );
   await click(h, "Audience");
   await h.fill('[data-q="0"]', "Name a private answer");
   await h.uncheck("#shareAnswers");

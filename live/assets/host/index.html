@@ -44,6 +44,16 @@
           ><button data-act="undo" id="undo">↶ Undo</button>
         </nav>
         <div id="body"></div>
+        <aside id="script" hidden>
+          <div class="row">
+            <small>HOST PROMPT</small>
+            <button type="button" id="intro-toggle" hidden>Round intro</button>
+            <button type="button" id="script-toggle" aria-controls="spoken">
+              Hide
+            </button>
+          </div>
+          <div id="spoken" aria-live="polite"></div>
+        </aside>
       </fieldset>
       <div id="notice" role="status"></div>
       <dialog id="pair">

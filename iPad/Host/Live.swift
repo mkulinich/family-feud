@@ -193,3 +193,55 @@ struct ChooseRound: View {
     Action("Start Fast Money") { r.send("fast") }
   }
 }
+
+struct HostPrompt: View {
+  let prompt: Value
+  @State private var expanded = true
+  @State private var showIntro = false
+  @State private var scriptHeight: CGFloat = 120
+
+  var body: some View {
+    let intro = prompt["intro"].text
+    let line = prompt["line"].text
+    let script = showIntro ? intro : line
+    VStack(alignment: .leading, spacing: 4) {
+      HStack {
+        Label("HOST PROMPT", systemImage: "mic.fill")
+          .font(.caption.bold()).tracking(1.4).foregroundStyle(Color.gold)
+        Spacer()
+        if expanded && intro != line {
+          Button(showIntro ? "Live cue" : "Round intro") { showIntro.toggle() }
+            .frame(minHeight: 44)
+        }
+        Button {
+          expanded.toggle()
+        } label: {
+          Image(systemName: expanded ? "chevron.down" : "chevron.up")
+            .frame(width: 44, height: 44)
+        }.accessibilityLabel(expanded ? "Hide host prompt" : "Show host prompt")
+      }
+      if expanded {
+        let parts = script.split(separator: "\n", maxSplits: 1)
+        let question =
+          parts.count > 1 ? Text(verbatim: "\n" + parts[1]).bold().foregroundColor(.gold) : Text("")
+        ScrollView {
+          (Text(verbatim: String(parts.first ?? "")) + question).font(.title3.weight(.semibold))
+            .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("hostPrompt")
+            .onGeometryChange(for: CGFloat.self) {
+              $0.size.height
+            } action: {
+              scriptHeight = $0
+            }
+        }.id(script).frame(height: min(170, ceil(scriptHeight))).padding(.bottom, 12)
+      }
+    }
+    .padding(.horizontal, 24)
+    .background(Color.panel)
+    .overlay(alignment: .top) { Rectangle().fill(Color.gold).frame(height: 2) }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("promptPanel")
+    .onChange(of: line) { _, _ in showIntro = false }
+  }
+}

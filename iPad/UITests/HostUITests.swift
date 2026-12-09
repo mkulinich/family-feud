@@ -55,6 +55,7 @@ final class HostUITests: XCTestCase {
     }
     tap("Create a game")
     tap("Done")
+    XCTAssertTrue(a.buttons["Done"].waitForNonExistence(timeout: 10))
     tap("Audience")
     let original = a.staticTexts["audienceCode"].label
     let custom = "QA" + String(UUID().uuidString.prefix(6))
@@ -74,32 +75,7 @@ final class HostUITests: XCTestCase {
     tap("Send to audience")
     XCTAssertTrue(a.buttons["Close voting now"].waitForExistence(timeout: 10))
     let code = a.staticTexts["audienceCode"].label
-    let done = expectation(description: "Audience response")
-    Task {
-      defer { done.fulfill() }
-      do {
-        var req = URLRequest(
-          url: URL(string: "wss://kulinich.tech/familyfeud/room/" + code + "?role=vote")!)
-        req.setValue("https://kulinich.tech", forHTTPHeaderField: "Origin")
-        let voter = URLSession.shared.webSocketTask(with: req)
-        voter.resume()
-        defer { voter.cancel(with: .normalClosure, reason: nil) }
-        guard case .string(let first) = try await voter.receive(),
-          let obj = try JSONSerialization.jsonObject(with: Data(first.utf8)) as? [String: Any],
-          let state = obj["s"] as? [String: Any], let id = state["id"] as? String
-        else {
-          XCTFail("Missing ballot")
-          return
-        }
-        try await voter.send(
-          .string(#"{"type":"identify","v":"\#(UUID().uuidString.lowercased())"}"#))
-        _ = try await voter.receive()
-        try await voter.send(
-          .string(#"{"type":"vote","v":{"id":"\#(id)","index":0,"answer":"Apple"}}"#))
-        _ = try await voter.receive()
-      } catch { XCTFail("Audience connection failed") }
-    }
-    wait(for: [done], timeout: 20)
+    vote(code, ["Apple"])
     tap("Hide Apple")
     tap("Show Apple")
     tap("Choose audience code")
@@ -111,16 +87,120 @@ final class HostUITests: XCTestCase {
     tap("Close voting now")
     XCTAssertTrue(a.staticTexts["Review the top eight"].waitForExistence(timeout: 10))
     tap("Save and play first board")
+    let prompt = a.staticTexts["hostPrompt"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+    XCTAssertTrue(prompt.label.contains("one person at Woodmark"))
+    XCTAssertTrue(prompt.label.contains("Name a fruit"))
+    XCTAssertTrue(prompt.frame.midY > a.frame.height * 0.65)
+    tap("Hide host prompt")
+    tap("Show host prompt")
     tap("Arm buzzers")
     tap("Red")
+    tap("Round intro")
+    XCTAssertTrue(prompt.label.contains("one person at Woodmark"))
+    tap("Live cue")
+    XCTAssertTrue(prompt.label.contains("Red, what"))
+
     tap("Select Apple")
     tap("Reveal Apple")
     XCTAssertTrue(a.staticTexts["Red wins 1 point"].waitForExistence(timeout: 10))
     XCTAssertTrue(a.buttons["Start Fast Money"].waitForExistence(timeout: 10))
     tap("Start Fast Money")
     tap("Start clock")
+    XCTAssertFalse(prompt.exists)
     tap("Pause clock")
     tap("Reveal answer 1")
     tap("Reveal points 1")
+  }
+
+  private func vote(_ code: String, _ answers: [String]) {
+    let done = expectation(description: "Audience response")
+    Task {
+      defer { done.fulfill() }
+      do {
+        for answer in answers {
+          var req = URLRequest(
+            url: URL(string: "wss://kulinich.tech/familyfeud/room/" + code + "?role=vote")!)
+          req.setValue("https://kulinich.tech", forHTTPHeaderField: "Origin")
+          let voter = URLSession.shared.webSocketTask(with: req)
+          voter.resume()
+          defer { voter.cancel(with: .normalClosure, reason: nil) }
+          guard case .string(let first) = try await voter.receive(),
+            let obj = try JSONSerialization.jsonObject(with: Data(first.utf8)) as? [String: Any],
+            let state = obj["s"] as? [String: Any], let id = state["id"] as? String
+          else {
+            XCTFail("Missing ballot")
+            return
+          }
+          try await voter.send(
+            .string(#"{"type":"identify","v":"\#(UUID().uuidString.lowercased())"}"#))
+          _ = try await voter.receive()
+          try await voter.send(
+            .string(#"{"type":"vote","v":{"id":"\#(id)","index":0,"answer":"\#(answer)"}}"#))
+          _ = try await voter.receive()
+        }
+      } catch { XCTFail("Audience connection failed") }
+    }
+    wait(for: [done], timeout: 60)
+
+  }
+
+  func testSongPrompt() {
+    continueAfterFailure = false
+    let a = XCUIApplication()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    a.launch()
+    func tap(_ label: String) {
+      let b = a.buttons[label].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 20), label)
+      b.tap()
+    }
+    tap("Create a game")
+    tap("Done")
+    XCTAssertTrue(a.buttons["Done"].waitForNonExistence(timeout: 10))
+    tap("Audience")
+    let q = a.textViews["prompt"].firstMatch
+    XCTAssertTrue(q.waitForExistence(timeout: 10))
+    q.tap()
+    q.typeText("What is the song of the year?")
+    a.swipeUp()
+    tap("Send to audience")
+    XCTAssertTrue(a.buttons["Close voting now"].waitForExistence(timeout: 10))
+    vote(
+      a.staticTexts["audienceCode"].label,
+      [
+        "Gratitude", "Gratitude", "Gratitude", "Gratitude", "Holy Forever", "Holy Forever",
+        "Holy Forever", "Goodness of God", "Goodness of God", "Firm Foundation", "Firm Foundation",
+        "Praise",
+      ])
+    tap("Close voting now")
+    tap("Save and play first board")
+    let prompt = a.staticTexts["hostPrompt"]
+    XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+    XCTAssertTrue(prompt.label.contains("12 people at Woodmark"))
+    XCTAssertTrue(prompt.label.contains("top 5 answers"))
+    XCTAssertTrue(prompt.label.contains("What is the song of the year?"))
+    let panel = a.otherElements["promptPanel"].firstMatch
+    XCTAssertTrue(panel.exists)
+    let shot = XCTAttachment(screenshot: panel.screenshot())
+    shot.name = "Woodmark host prompt"
+    shot.lifetime = .keepAlways
+    add(shot)
+    let y = panel.frame.minY
+    a.swipeUp()
+    XCTAssertEqual(panel.frame.minY, y, accuracy: 2)
+    XCUIDevice.shared.orientation = .portrait
+    XCTAssertTrue(prompt.isHittable)
+    tap("Stage & sound")
+    let field = a.textFields["promptVenue"]
+    field.tap()
+    // iPad may select the existing text on focus. Replace the entire location.
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Woodmark".count))
+    field.typeText("Woodmark Church")
+    XCTAssertEqual(field.value as? String, "Woodmark Church")
+    tap("Save location")
+    XCTAssertTrue(a.staticTexts["Saved location · Woodmark Church"].waitForExistence(timeout: 10))
+    tap("Live show")
+    XCTAssertTrue(prompt.label.contains("12 people at Woodmark Church"))
   }
 }

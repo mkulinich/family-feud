@@ -43,7 +43,13 @@ export function ballot(p, v, now = Date.now()) {
 export function boards(p, rows, edits) {
   if (p?.phase !== "review") throw Error("Close the survey first.");
   const results = p.questions
-    .map(({ q }, i) => ({ q, a: rank(rows[i], edits), survey: true }))
+    .map(({ q }, i) => ({
+      q,
+      a: rank(rows[i], edits),
+      survey: true,
+      // One ballot per person per question, including answers left off the board.
+      respondents: rows[i].reduce((n, row) => n + row.count, 0),
+    }))
     .filter((x) => x.a.length);
   if (!results.length) throw Error("Keep at least one answer to make a board.");
   return results;

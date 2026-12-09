@@ -40,6 +40,32 @@ private struct BoardTitle: View {
   }
 }
 
+private struct PromptSettings: View {
+  @EnvironmentObject var r: Room
+  @State private var draft: String?
+  private var current: String { r.game["venue"].text }
+  private var value: String { (draft ?? current).trimmingCharacters(in: .whitespacesAndNewlines) }
+  var body: some View {
+    Panel("Host prompt") {
+      Text(
+        "Where did you ask the audience? This name is only in your spoken introduction. Leave it blank to skip the location."
+      )
+      .foregroundStyle(.secondary)
+      TextField("Place or group", text: Binding(get: { draft ?? current }, set: { draft = $0 }))
+        .accessibilityIdentifier("promptVenue").textFieldStyle(.roundedBorder)
+        .autocorrectionDisabled().submitLabel(.done)
+      Action("Save location", .gold) { r.send("venue", value) }
+        .disabled(value == current || value.utf16.count > 40)
+      Text(
+        value.utf16.count > 40
+          ? "Use up to 40 characters."
+          : (current.isEmpty ? "Saved without a location." : "Saved location · " + current)
+      )
+      .font(.subheadline).foregroundStyle(.secondary)
+    }.onChange(of: current) { _, _ in draft = nil }
+  }
+}
+
 struct Effects: View {
   @EnvironmentObject var r: Room
   @State private var volume = 0.0
@@ -70,23 +96,26 @@ struct Effects: View {
         Action("Return to board") { r.send("rules", -1) }
       }.disabled(r.survey["display"].yes)
     } right: {
-      Panel("Main TV audio") {
-        Text("Show music").font(.title.bold())
-        ForEach(["auto", "theme", "off"], id: \.self) { mode in
-          Action(
-            ["auto": "Automatic", "theme": "Play theme", "off": "Music off"][mode]!,
-            r.game["music"].text == mode ? .gold : .steel
-          ) { r.send("music", mode) }
-        }
-        Text(
-          "Automatic follows the opening, questions, Fast Money and the win. Enable audio when joining on the TV."
-        )
-        Text("Volume · \(Int(volume))%")
-        Slider(value: $volume, in: 0...100, step: 1) { editing in
-          if !editing { r.send("volume", Int(volume)) }
-        }.accessibilityLabel("TV volume")
-        Action(r.game["muted"].yes ? "Unmute audio" : "Mute TV") { r.send("mute") }
-      }.onChange(of: r.game["volume"].int, initial: true) { _, n in volume = Double(n) }
+      VStack(spacing: 16) {
+        PromptSettings()
+        Panel("Main TV audio") {
+          Text("Show music").font(.title.bold())
+          ForEach(["auto", "theme", "off"], id: \.self) { mode in
+            Action(
+              ["auto": "Automatic", "theme": "Play theme", "off": "Music off"][mode]!,
+              r.game["music"].text == mode ? .gold : .steel
+            ) { r.send("music", mode) }
+          }
+          Text(
+            "Automatic follows the opening, questions, Fast Money and the win. Enable audio when joining on the TV."
+          )
+          Text("Volume · \(Int(volume))%")
+          Slider(value: $volume, in: 0...100, step: 1) { editing in
+            if !editing { r.send("volume", Int(volume)) }
+          }.accessibilityLabel("TV volume")
+          Action(r.game["muted"].yes ? "Unmute audio" : "Mute TV") { r.send("mute") }
+        }.onChange(of: r.game["volume"].int, initial: true) { _, n in volume = Double(n) }
+      }
     }
   }
 }

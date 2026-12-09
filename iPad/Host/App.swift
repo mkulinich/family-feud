@@ -172,6 +172,11 @@ struct Home: View {
             }
           }.padding(.horizontal, 22).padding(.bottom, 40).disabled(!r.live || r.busy)
         }.scrollDismissesKeyboard(.immediately).id(r.page)
+          .safeAreaInset(edge: .bottom, spacing: 0) {
+            if r.page == .play && !r.survey["display"].yes && !r.game["hostPrompt"].empty {
+              HostPrompt(prompt: r.game["hostPrompt"])
+            }
+          }
           .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
               Spacer()
