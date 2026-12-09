@@ -9,6 +9,12 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 5. Under **Audience**, share only the public QR or public voting code. Enter one or more questions and a duration. Close early or wait for the deadline. Review the private results, combine equivalent labels, then save or play. One vote earns one point before the round multiplier.
 6. After closing the app, select **Resume** on the same iPad. The app lists the twelve most recent games. Host access expires after 30 days and can be lost if the app is deleted. Export important decks. Keep a charger handy because the console keeps the screen awake.
 
+### Let people vote for each other’s answers
+
+In **Audience**, sharing is on by default for new surveys. A typed answer appears immediately on other audience phones. Each person can enter a new answer or tap **Vote** beside an existing one. Both count as one vote. Only the host sees the counts. Multiple-choice questions still use your fixed options.
+
+For private responses, turn off **Let the audience vote for submitted answers** before sending. During voting, use **Hide from phones** to remove an answer from the live list. Its existing votes remain. Exclude the answer in the private review if it should stay off the board.
+
 ### Choose an audience code
 
 Open **Audience → Choose audience code**, enter 3–12 letters or digits, then tap **Save audience code**. The TV QR and share links update automatically. For example, **2027** gives you `kulinich.tech/familyfeud/vote/2027`. Lowercase works too. Your original six-character code remains valid.

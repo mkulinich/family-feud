@@ -16,6 +16,14 @@ Open **Audience → Choose audience code** in the iPad app, or **Audience** in t
 
 Only one room at a time can use a custom code. Your original six-character voting code keeps working. Tap **Use original code** to free your custom code before starting another room. A custom code expires 30 days after you save it. Once released or expired, its link and QR can lead to another game that takes the code. Use the original link for permanent printed materials. The private TV room code stays unchanged.
 
+## Live audience answers
+
+For new surveys, people can submit their own answer or tap **Vote** beside a response already submitted on another phone. Both actions use their one vote for that question. The list updates in arrival order and keeps growing until voting closes. Only the host sees counts. The top eight are selected after voting. Fixed multiple-choice questions keep the options you entered.
+
+Typed responses are visible immediately, before host review. For independent or sensitive responses, turn off **Let the audience see and vote for submitted answers** before sending. The host can also hide or restore an answer on phones during voting. Hiding keeps its existing votes. Exclude it during review to keep it off the game board.
+
+[Phone preview](previews/live-answers.png) · Run `npm run answers` to rehearse live voting, moderation and private surveys.
+
 ## Run a live audience survey
 
 1. Refresh the host and main TV pages after an update. Open **Audience** on the iPad and tap **Show audience QR on TV**. People scan it once or visit [Vote](https://kulinich.tech/familyfeud/vote/) and enter the public audience code. Keep the eight-character TV code with the production team.

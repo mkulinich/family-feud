@@ -129,3 +129,92 @@ p {
   border-radius: 10px;
   max-width: 90vw;
 }
+.guide {
+  margin: -8px 0 18px;
+  font-size: 15px;
+}
+.ideas {
+  margin-top: 20px;
+  border-top: 1px solid #405e94;
+}
+.ideas h3 {
+  margin: 17px 0 10px;
+  font-size: 18px;
+}
+.suggestions {
+  display: grid;
+  gap: 8px;
+  max-height: 36vh;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.suggestions:empty::before {
+  content: "Answers will appear here as people submit them.";
+  color: #bdd1ef;
+  font-size: 15px;
+}
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px 9px 15px;
+  border-radius: 12px;
+  background: #081933;
+  border: 1px solid #395785;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.suggestion button {
+  width: auto;
+  flex: none;
+  min-width: 78px;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 16px;
+  color: #ffda7e;
+  border-color: #d6ab51;
+  background: #18325b;
+}
+.suggestion button:active {
+  background: #315284;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 10px 12px 36px;
+  }
+  header {
+    padding: 4px 2px 12px;
+  }
+  #bar {
+    padding: 5px 12px;
+    margin-bottom: 10px;
+    z-index: 1;
+  }
+  #questions form {
+    padding: 16px;
+  }
+  #questions h2 {
+    font-size: 22px;
+    margin: 6px 0 17px;
+  }
+  .guide {
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .response input:not([type="radio"]),
+  .response button {
+    margin: 6px 0;
+    padding: 11px;
+  }
+  .ideas {
+    margin-top: 14px;
+  }
+  .ideas h3 {
+    margin: 12px 0 8px;
+  }
+  .suggestion {
+    padding: 5px 6px 5px 12px;
+  }
+}

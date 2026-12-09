@@ -100,6 +100,8 @@ final class HostUITests: XCTestCase {
       } catch { XCTFail("Audience connection failed") }
     }
     wait(for: [done], timeout: 20)
+    tap("Hide Apple")
+    tap("Show Apple")
     tap("Choose audience code")
     tap("Use original code")
     expectation(

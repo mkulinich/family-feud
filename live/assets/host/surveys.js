@@ -5,6 +5,7 @@ let codeDraft = "",
   draft = [{ q: "", options: "" }],
   duration = 120,
   showPrompt = false,
+  shareAnswers = true,
   edits = {},
   redraw,
   playable = true;
@@ -33,8 +34,53 @@ export function updateSurvey(p, phase, refresh) {
   playable = ["intro", "won", "ready", "final"].includes(phase);
   redraw = refresh;
 }
+function liveAnswers() {
+  const root = $("live-answers");
+  if (!root || poll.phase !== "open") return;
+  const rows = poll.totals.liveRows || poll.rows;
+  root.innerHTML = poll.questions
+    .map(({ q, options }, i) => {
+      const list = [...(rows[i] || [])].sort((a, b) => a.id - b.id);
+      return (
+        "<article><h3>" +
+        (i + 1) +
+        ". " +
+        esc(q) +
+        "</h3>" +
+        (list.length
+          ? list
+              .map((row) => {
+                const hidden = poll.hidden?.includes(row.id);
+                const control =
+                  poll.shareAnswers && !options.length
+                    ? btn(
+                        hidden ? "showAnswer" : "hideAnswer",
+                        hidden ? "Show on phones" : "Hide from phones",
+                        "",
+                        "data-index=" + row.id,
+                      )
+                    : "";
+                return (
+                  '<div class="row"><span>' +
+                  esc(row.label) +
+                  " · " +
+                  row.count +
+                  (hidden ? " · Hidden" : "") +
+                  "</span>" +
+                  control +
+                  "</div>"
+                );
+              })
+              .join("")
+          : "<p>Waiting for answers…</p>") +
+        "</article>"
+      );
+    })
+    .join("");
+}
 export function updateTotals(t) {
   poll.totals = t;
+  liveAnswers();
   if ($("responses"))
     $("responses").textContent =
       t.people +
@@ -94,6 +140,9 @@ function composer() {
         (showPrompt ? "checked" : "") +
         "> Also show the question on the TV</label>"
       : "") +
+    '<label><input type="checkbox" id="shareAnswers" ' +
+    (shareAnswers ? "checked" : "") +
+    '> Let the audience see and vote for submitted answers</label><p class="hint">Typed answers appear immediately on phones. Only you see counts. Multiple choice keeps your fixed options.</p>' +
     '<p class="hint">By default, only phones see the prompts. The TV shows the QR code, countdown and response count.</p>' +
     btn("open", "Send to audience", "wide gold", playable ? "" : "disabled") +
     (!playable
@@ -105,6 +154,9 @@ function composer() {
 function review() {
   return (
     "<section><small>Private results</small><h2>Review the top answers</h2><p>Each vote earns one point. Matching labels combine automatically. To merge synonyms, give them the same board label. Clear a label to exclude it. Ties follow the first submission.</p>" +
+    (poll.hidden?.length
+      ? "<p>Answers hidden from phones still count. Exclude any you want to leave off the board.</p>"
+      : "") +
     poll.questions
       .map(
         ({ q }, i) =>
@@ -118,6 +170,7 @@ function review() {
               (r) =>
                 '<label class="group"><span>' +
                 esc(r.label) +
+                (poll.hidden?.includes(r.id) ? " (hidden on phones)" : "") +
                 " <b>× " +
                 r.count +
                 '</b></span><input aria-label="Board label for ' +
@@ -157,10 +210,11 @@ export function surveys() {
     '<div class="layout"><div>' +
     (open
       ? '<section><small>Accepting answers</small><h2 id="surveyTime"></h2>' +
-        poll.questions
-          .map(({ q }, i) => "<p>" + (i + 1) + ". " + esc(q) + "</p>")
-          .join("") +
         btn("close", "Close voting now", "wide gold") +
+        (poll.shareAnswers
+          ? "<p>Hiding an answer removes it from phones. Its votes remain for your private review.</p>"
+          : "<p>Typed answers are private.</p>") +
+        '<div id="live-answers"></div>' +
         "</section>"
       : closed
         ? review()
@@ -252,6 +306,7 @@ document.addEventListener("input", (e) => {
   if (d.q !== undefined) draft[d.q].q = el.value;
   if (d.options !== undefined) draft[d.options].options = el.value;
   if (el.id === "duration") duration = Number(el.value);
+  if (el.id === "shareAnswers") shareAnswers = el.checked;
   if (el.id === "showPrompt") showPrompt = el.checked;
   if (d.label !== undefined) {
     edits[d.label] = el.value.trim();
@@ -263,6 +318,8 @@ document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-survey]");
   if (!el) return;
   const { survey: a, index, seconds } = el.dataset;
+  if (a === "hideAnswer" || a === "showAnswer")
+    send("pollHide", { poll: poll.id, id: +index, hide: a === "hideAnswer" });
   if (a === "releaseCode") send("audienceCode", "");
   if (a === "copy") {
     try {
@@ -282,6 +339,7 @@ document.addEventListener("click", async (e) => {
   if (a === "open")
     send("pollOpen", {
       duration,
+      shareAnswers,
       showPrompt: draft.length === 1 && showPrompt,
       questions: draft.map(({ q, options }) => ({
         q,

@@ -23,6 +23,8 @@ export function makePoll(input, now = Date.now()) {
     questions: prompts,
     until: now + duration * 1000,
     phase: "open",
+    shareAnswers: input.shareAnswers !== false,
+    hidden: [],
     showPrompt: !!showPrompt,
     display: true,
   };
@@ -59,4 +61,19 @@ export function publicPoll(p, code) {
         : "",
     size: p?.questions?.length || 0,
   };
+}
+
+// Only anonymous labels go to phones. Keep them in arrival order so a
+// popular answer never moves underneath a voter’s finger.
+export function suggestions(p, rows) {
+  if (p?.phase !== "open" || !p.shareAnswers) return [];
+  const hidden = new Set(p.hidden);
+  return rows.map((list, i) =>
+    p.questions[i].options.length
+      ? []
+      : list
+          .filter((row) => !hidden.has(row.id))
+          .sort((a, b) => a.id - b.id)
+          .map(({ label }) => label),
+  );
 }

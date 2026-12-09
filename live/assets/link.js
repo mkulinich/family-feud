@@ -49,6 +49,7 @@ export function connect(
   count = () => {},
   tally = () => {},
   onError = () => {},
+  onSuggestion = () => {},
 ) {
   let timer;
   function open() {
@@ -74,6 +75,7 @@ export function connect(
         notice(m.error);
         onError(m.error);
       }
+      if (m.suggestion) onSuggestion(m.suggestion);
       if (m.tally) tally(m.tally);
       if (m.count !== undefined) count(m.count, m.screens);
       if (m.s) {

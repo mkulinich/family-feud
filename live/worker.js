@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { act, initial, audience, defaultTitle } from "./game.js";
 import { audienceCode } from "./assets/survey.js";
-import { makePoll, ballot, boards, publicPoll } from "./polls.js";
+import { makePoll, ballot, boards, publicPoll, suggestions } from "./polls.js";
 const base = "/familyfeud/",
   alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Every room keeps its original audience address. A short, reusable name
@@ -278,7 +278,7 @@ export class Room extends DurableObject {
           .map((r) => r.question)
       : [];
   }
-  send(ws, d, cue = "") {
+  send(ws, d, cue = "", shared) {
     const role = this.ctx.getTags(ws)[0],
       p = d.poll,
       info = {
@@ -297,6 +297,12 @@ export class Room extends DurableObject {
           until: info.until,
           questions: p?.phase === "open" ? p.questions : [],
           received: p?.id ? this.received(ws) : [],
+          shareAnswers: !!p?.shareAnswers && p.phase === "open",
+          suggestions:
+            shared ??
+            (p?.shareAnswers && p.phase === "open"
+              ? suggestions(p, this.results(p))
+              : []),
         },
         now: Date.now(),
       });
@@ -327,7 +333,7 @@ export class Room extends DurableObject {
             ...p,
             permanentCode: d.code,
             totals,
-            rows: p?.phase === "review" ? this.results(p) : [],
+            rows: p?.id ? this.results(p) : [],
           }
         : { ...info, totals };
 
@@ -349,8 +355,13 @@ export class Room extends DurableObject {
     this.presence();
   }
   broadcast(d, cue = "", phones = false) {
+    const shared =
+      phones && d.poll?.shareAnswers && d.poll.phase === "open"
+        ? suggestions(d.poll, this.results(d.poll))
+        : [];
     for (const w of this.ctx.getWebSockets())
-      if (phones || this.ctx.getTags(w)[0] !== "vote") this.send(w, d, cue);
+      if (phones || this.ctx.getTags(w)[0] !== "vote")
+        this.send(w, d, cue, shared);
   }
   closePoll(d) {
     if (d.poll?.phase !== "open") return;
@@ -378,6 +389,18 @@ export class Room extends DurableObject {
     const person = ws.deserializeAttachment()?.person;
     if (!person || cmd.type !== "vote") throw Error("Join the audience first.");
     const [i, k, a] = ballot(d.poll, cmd.v);
+    const sharing = d.poll.shareAnswers && !d.poll.questions[i].options.length;
+    const existing = sharing
+      ? this.sql
+          .exec(
+            "SELECT rowid AS id FROM votes WHERE question=? AND canonical=? ORDER BY rowid LIMIT 1",
+            i,
+            k,
+          )
+          .toArray()[0]
+      : null;
+    if (existing && d.poll.hidden.includes(existing.id))
+      throw Error("That answer is no longer available. Choose another.");
     const inserted = this.sql.exec(
       "INSERT OR IGNORE INTO votes VALUES(?,?,?,?)",
       person,
@@ -387,9 +410,16 @@ export class Room extends DurableObject {
     ).rowsWritten;
     this.send(ws, d);
     if (!inserted) return;
+    if (sharing && !existing) {
+      const suggestion = { id: d.poll.id, index: i, label: a };
+      for (const w of this.ctx.getWebSockets("vote"))
+        if (w !== ws) this.push(w, { suggestion });
+    }
     const tally = this.totals();
-    for (const role of ["host", "tv"])
-      for (const w of this.ctx.getWebSockets(role)) this.push(w, { tally });
+    for (const w of this.ctx.getWebSockets("tv")) this.push(w, { tally });
+    const hostTally = { ...tally, liveRows: this.results(d.poll) };
+    for (const w of this.ctx.getWebSockets("host"))
+      this.push(w, { tally: hostTally });
   }
   survey(d, cmd) {
     const p = d.poll,
@@ -398,6 +428,30 @@ export class Room extends DurableObject {
     if (t === "pollClose") {
       if (p?.phase !== "open") throw Error("Already closed.");
       return this.closePoll(d);
+    }
+    if (t === "pollHide") {
+      if (
+        p?.phase !== "open" ||
+        !p.shareAnswers ||
+        Date.now() >= p.until ||
+        v?.poll !== p.id ||
+        typeof v.hide !== "boolean" ||
+        !this.results(p).some(
+          (rows, i) =>
+            !p.questions[i].options.length &&
+            rows.some((row) => row.id === v.id),
+        )
+      )
+        throw Error("This answer is no longer available.");
+      p.hidden = p.hidden.filter((id) => id !== v.id);
+      if (v.hide) p.hidden.push(v.id);
+      d.rev++;
+      this.write(d);
+      const shared = suggestions(p, this.results(p));
+      for (const role of ["host", "vote"])
+        for (const w of this.ctx.getWebSockets(role))
+          this.send(w, d, "", shared);
+      return;
     }
     if (t === "pollDisplay") {
       d.poll = { ...(p || { phase: "waiting" }), display: !!v };
@@ -408,6 +462,9 @@ export class Room extends DurableObject {
       d.poll = makePoll(v);
       this.sql.exec(
         "CREATE TABLE IF NOT EXISTS votes(person TEXT,question INTEGER,canonical TEXT,answer TEXT,PRIMARY KEY(person,question))",
+      );
+      this.sql.exec(
+        "CREATE INDEX IF NOT EXISTS vote_answers ON votes(question,canonical)",
       );
       this.sql.exec("DELETE FROM votes");
       this.ctx.storage.setAlarm(d.poll.until);

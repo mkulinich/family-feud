@@ -41,6 +41,44 @@ private struct AudienceCodeEditor: View {
   }
 }
 
+private struct LiveAnswers: View {
+  @EnvironmentObject var r: Room
+  var body: some View {
+    let p = r.survey
+    let rows = r.totals["liveRows"].empty ? p["rows"] : r.totals["liveRows"]
+    let hidden = Set(p["hidden"].list.map(\.int))
+    Text(
+      p["shareAnswers"].yes
+        ? "Hiding an answer removes it from phones. Its votes remain for your private review."
+        : "Typed answers are private."
+    ).font(.subheadline).foregroundStyle(.secondary)
+    ForEach(p["questions"].list.indices, id: \.self) { i in
+      let q = p["questions"][i]
+      let list = rows[i].list.sorted { $0["id"].int < $1["id"].int }
+      Text(q["q"].text).font(.title3.bold())
+      if list.isEmpty { Text("Waiting for answers…").foregroundStyle(.secondary) }
+      ForEach(list.indices, id: \.self) { j in
+        let row = list[j]
+        let id = row["id"].int
+        let suppressed = hidden.contains(id)
+        HStack {
+          Text(row["label"].text).strikethrough(suppressed)
+          Spacer()
+          Text(String(row["count"].int)).bold().foregroundStyle(Color.gold)
+          if p["shareAnswers"].yes && q["options"].list.isEmpty {
+            Button(suppressed ? "Show on phones" : "Hide from phones") {
+              r.send(
+                "pollHide", ["poll": p["id"].text, "id": id, "hide": !suppressed] as [String: Any])
+            }.buttonStyle(.bordered).accessibilityLabel(
+              (suppressed ? "Show " : "Hide ") + row["label"].text)
+          }
+        }
+      }
+      Divider()
+    }
+  }
+}
+
 struct Surveys: View {
   @EnvironmentObject var r: Room
   @State private var discard = false
@@ -56,10 +94,8 @@ struct Surveys: View {
               .system(size: 60, weight: .bold, design: .rounded)
             ).monospacedDigit()
           }
-          ForEach(p["questions"].list.indices, id: \.self) { i in
-            Text(p["questions"][i]["q"].text).font(.title3)
-          }
           Action("Close voting now", .gold) { r.send("pollClose") }
+          LiveAnswers()
         }
       case "review": ReviewSurvey()
       default: composer
@@ -142,8 +178,11 @@ struct Surveys: View {
         }
       }
       if r.prompts.count == 1 { Toggle("Also show the question on TV", isOn: $r.showPrompt) }
-      Text("Leave choices empty for typed answers. All questions share one deadline.")
-        .foregroundStyle(.secondary)
+      Toggle("Let the audience vote for submitted answers", isOn: $r.shareAnswers)
+      Text(
+        "Typed answers appear immediately on phones when sharing is on. Only you see counts. Multiple choice keeps your fixed options. All questions share one deadline."
+      )
+      .foregroundStyle(.secondary)
       let allowed = ["intro", "won", "final", "ready"].contains(r.phase)
       if !allowed {
         Text("Finish this round before sending the survey. You can prepare questions now.")
@@ -156,7 +195,8 @@ struct Surveys: View {
         r.send(
           "pollOpen",
           [
-            "duration": r.duration, "showPrompt": r.showPrompt && r.prompts.count == 1,
+            "shareAnswers": r.shareAnswers, "duration": r.duration,
+            "showPrompt": r.showPrompt && r.prompts.count == 1,
             "questions": questions,
           ] as [String: Any])
       }.disabled(!allowed)
@@ -193,6 +233,11 @@ struct ReviewSurvey: View {
   var body: some View {
     Panel("Private results") {
       Text("Review the top eight").font(.title.bold())
+      let hidden = Set(r.survey["hidden"].list.map(\.int))
+      if !hidden.isEmpty {
+        Text("Answers hidden from phones still count. Exclude any you want to leave off the board.")
+          .foregroundStyle(Color.gold)
+      }
       Text(
         "Use the same label to combine answers. Clear a label to exclude it. Each vote earns one point."
       ).foregroundStyle(.secondary)
@@ -210,7 +255,10 @@ struct ReviewSurvey: View {
             let row = r.survey["rows"][i][j]
             let id = String(row["id"].int)
             HStack {
-              Text(row["label"].text + " × " + String(row["count"].int)).frame(
+              Text(
+                row["label"].text + " × " + String(row["count"].int)
+                  + (hidden.contains(row["id"].int) ? " (hidden on phones)" : "")
+              ).frame(
                 maxWidth: .infinity, alignment: .leading)
               TextField(
                 "Excluded",

@@ -42,6 +42,7 @@ enum Page: String, CaseIterable {
   @Published var pair = false
   @Published var prompts = [Prompt()]
   @Published var duration = 120
+  @Published var shareAnswers = true
   @Published var showPrompt = false
   @Published var edits = [String: String]()
   @Published var answers = Array(repeating: "", count: 5)
@@ -98,6 +99,7 @@ enum Page: String, CaseIterable {
     prompts = [Prompt()]
     duration = 120
     showPrompt = false
+    shareAnswers = true
     counts = [0, 0, 0, 0]
     UIApplication.shared.isIdleTimerDisabled = false
   }

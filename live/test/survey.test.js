@@ -73,3 +73,19 @@ test("Audience names accept words, digits and legacy codes without changing lead
   ])
     assert.equal(audienceCode(value), "");
 });
+test("Live phone lists contain only visible, distinct group labels in arrival order while open", async () => {
+  const { suggestions } = await import("../polls.js");
+  const p = makePoll(input);
+  const rows = [
+    [
+      { id: 3, label: "Dog", count: 8 },
+      { id: 1, label: "Cat", count: 1 },
+      { id: 2, label: "Hidden", count: 2 },
+    ],
+    [{ id: 4, label: "Red", count: 2 }],
+  ];
+  p.hidden = [2];
+  assert.deepEqual(suggestions(p, rows), [["Cat", "Dog"], []]);
+  assert.deepEqual(suggestions({ ...p, shareAnswers: false }, rows), []);
+  assert.deepEqual(suggestions({ ...p, phase: "review" }, rows), []);
+});
