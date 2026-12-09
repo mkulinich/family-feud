@@ -1,5 +1,8 @@
+import { enableMeterKey } from "./display-meter.js";
+import { impact, stopMotion } from "./impact.js";
 import { paint, W, H, palette } from "./scenery.js";
 
+enableMeterKey();
 const role = location.pathname.split("/")[2];
 const team = role === "red" ? 0 : role === "blue" ? 1 : null;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -195,37 +198,6 @@ watchDensity();
 window.addEventListener("resize", resized);
 resize();
 
-function sparks() {
-  for (let i = 0; i < 64; i++) {
-    const sign = i % 2 ? 1 : -1,
-      x = 800 + sign * 690;
-    const spark = layer("spark", x, 800, 6, 10, i % 3 ? "gold" : "cream");
-    const dx = -sign * (145 + Math.random() * 550),
-      rise = 370 + Math.random() * 455;
-    const frames = Array.from({ length: 25 }, (_, j) => {
-      const t = j / 24;
-      return {
-        transform:
-          "translate3d(" +
-          vx(dx * t) +
-          "," +
-          vy(4 * rise * t * (t - 1) + 130 * t) +
-          ",0) rotate(" +
-          t * 840 +
-          "deg) rotateY(" +
-          t * 1350 +
-          "deg)",
-        opacity: Math.min(1, (1 - t) * 5),
-      };
-    });
-    const flight = spark.animate(frames, {
-      duration: 2100 + Math.random() * 750,
-      delay: Math.random() * 420,
-      fill: "both",
-    });
-    flight.onfinish = flight.oncancel = () => spark.remove();
-  }
-}
 function configure() {
   mode = reduced.matches ? "off" : state.motion || "full";
   document.body.dataset.motion = mode;
@@ -240,15 +212,16 @@ function configure() {
     if (!paused && a.playState !== "running") a.play();
   }
   if (paused || mode === "soft") {
-    for (const el of rig.querySelectorAll(".spark"))
-      el.getAnimations().forEach((a) => a.cancel());
+    stopMotion();
     for (const el of flashes) el.getAnimations().forEach((a) => a.cancel());
   }
 }
 export function lighting(s, cue = "") {
+  const previous = state;
   state = s;
   document.body.dataset.look = s.phase;
   configure();
+  impact(s, cue, team, previous);
   const win = ["win", "clear", "final", "failed"].includes(cue);
   const success = win && (team === null || s.winner || s.phase === "fast");
   const focus = team === null ? s.side : s.active ? team : null;
@@ -262,17 +235,9 @@ export function lighting(s, cue = "") {
   } else if (["ready", "intro", "fast"].includes(s.phase))
     rig.classList.remove("gold");
   if (!moving() || document.hidden || !cue) return;
-  if (success) sparks();
+  if (success || cue === "strike" || cue === "failed") return;
   const color =
-    success || cue === "ding"
-      ? "gold"
-      : cue === "strike" || cue === "failed"
-        ? "red"
-        : cue === "hit"
-          ? focus
-            ? "blue"
-            : "red"
-          : null;
+    cue === "ding" ? "gold" : cue === "hit" ? (focus ? "blue" : "red") : null;
   if (!color || (cue === "hit" && focus == null)) return;
   flashes.forEach((el, i) => {
     el.getAnimations().forEach((a) => a.cancel());
@@ -280,7 +245,7 @@ export function lighting(s, cue = "") {
     const peak = cue === "hit" && team === null && i !== focus ? 0.08 : 0.7;
     el.animate(
       [{ opacity: 0 }, { opacity: peak, offset: 0.08 }, { opacity: 0 }],
-      { duration: success ? 2600 : 1100, easing: "ease-out" },
+      { duration: 1100, easing: "ease-out" },
     );
   });
 }

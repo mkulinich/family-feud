@@ -15,14 +15,15 @@ $("join").onsubmit = (e) => {
   location.search = "?room=" + value;
 };
 function fit() {
-  for (const k of ["name", "score"]) {
-    const el = $(k);
-    el.style.fontSize = "";
+  const labels = [$("name"), $("score")];
+  for (const el of labels) el.style.fontSize = "";
+  const sizes = labels.map((el) => {
     const factor = Math.min(1, el.clientWidth / el.scrollWidth);
-    if (factor < 1)
-      el.style.fontSize =
-        parseFloat(getComputedStyle(el).fontSize) * factor * 0.98 + "px";
-  }
+    return factor < 1
+      ? parseFloat(getComputedStyle(el).fontSize) * factor * 0.98 + "px"
+      : "";
+  });
+  labels.forEach((el, i) => (el.style.fontSize = sizes[i]));
 }
 function render({ s, cue }) {
   lighting({ ...s, phase: s.poll ? "survey" : s.phase }, cue);
@@ -30,8 +31,10 @@ function render({ s, cue }) {
   const joining = $("screen").hidden;
   $("join").hidden = true;
   $("screen").hidden = false;
-  $("name").textContent = s.name;
-  if ($("score").textContent !== String(s.score)) {
+  const renamed = $("name").textContent !== s.name,
+    scored = $("score").textContent !== String(s.score);
+  if (renamed) $("name").textContent = s.name;
+  if (scored) {
     $("score").textContent = s.score;
     if (moving() && !joining)
       $("score").animate(
@@ -70,7 +73,7 @@ function render({ s, cue }) {
           : s.phase === "ready"
             ? "Face-off"
             : "Team score";
-  fit();
+  if (joining || renamed || scored) fit();
 }
 if (id && /^[A-Z2-9]{8}$/.test(id)) {
   awake();

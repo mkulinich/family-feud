@@ -112,10 +112,6 @@
   opacity: 0;
   background: radial-gradient(ellipse, rgba(var(--gel), 0.66), transparent 70%);
 }
-#lights .spark {
-  background: rgb(var(--gel));
-  border-radius: 1px;
-}
 #lights :is(.focus-wash, .winner-wash) {
   transition: opacity 650ms ease;
 }
@@ -264,7 +260,255 @@ body[data-look="armed"] #lights .beam {
   animation: none !important;
   transition: none !important;
 }
-.lit[data-motion="off"] :is(.board-frame, .frame, .invitation)::after,
-.lit[data-motion="off"] .confetti {
+.lit[data-motion="off"] :is(.board-frame, .frame, .invitation)::after {
   display: none;
+}
+/* Broadcast overlays share their artwork across the board and score monitors. */
+#takeover {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+
+  color: white;
+  --edge: #ff2544;
+  --shine: #ffc0a0;
+  font:
+    900 min(5vh, 4vw)/1 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  text-align: center;
+}
+#takeover[data-kind="win"] {
+  --edge: #ffb42f;
+  --shine: #fff3af;
+}
+#takeover[hidden],
+#takeover [hidden] {
+  display: none !important;
+}
+#takeover .scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#takeover .marks {
+  position: absolute;
+  inset: 0 0 10% 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.6vw;
+}
+#takeover .x {
+  width: min(42vw, 68vh);
+  height: auto;
+}
+#takeover [data-count="2"] .x {
+  width: min(39vw, 63vh);
+}
+#takeover [data-count="3"] .x {
+  width: min(28vw, 51vh);
+}
+#takeover .call {
+  position: absolute;
+  inset: 80% 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  letter-spacing: 0.19em;
+  text-indent: 0.19em;
+  text-shadow: 0 0.3vh 0.5vh #080014;
+  font-style: italic;
+}
+#takeover .call:before,
+#takeover .call:after {
+  content: "";
+  width: 13vw;
+  height: 0.35vh;
+  background: linear-gradient(90deg, transparent, var(--edge), var(--shine));
+}
+#takeover .call:after {
+  transform: scaleX(-1);
+}
+#victory .crown {
+  position: absolute;
+  top: 7%;
+  left: 30%;
+  width: 40%;
+  height: 25%;
+  object-fit: contain;
+}
+#victory .call {
+  top: 33%;
+  color: #fff3b9;
+  font-size: min(4.5vh, 3.6vw);
+  font-style: normal;
+}
+#victory .champ {
+  position: absolute;
+  top: 39%;
+  left: 7%;
+  width: 86%;
+  height: 26%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#victory .champ:has(span[style*="font-size"]) {
+  background: radial-gradient(
+    ellipse 69% 53%,
+    #030922ef 40%,
+    #030922a6 67%,
+    transparent
+  );
+}
+#victory .champ span {
+  display: inline-block;
+  flex: none;
+  white-space: nowrap;
+  padding: 0 0.08em 0.08em;
+  font:
+    1000 min(23vh, 17vw)/1.14 "Arial Black",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+  transform: skew(-6deg);
+  color: #ffdc6a;
+  background: linear-gradient(
+    #fff9c3 13%,
+    #ffdc60 42%,
+    #ffb31a 55%,
+    #fff4a4 83%
+  );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.09vh #fff2b5;
+}
+#victory .prize {
+  position: absolute;
+  top: 68%;
+  width: 100%;
+  font-size: min(6.7vh, 5vw);
+  letter-spacing: 0.085em;
+  text-shadow: 0 0.32vh 0.44vh #010422;
+}
+#takeover .foil {
+  position: absolute;
+  top: 0;
+  width: 23vw;
+  height: 94vh;
+  background: url(show/foil.webp) center/100% 100% no-repeat;
+}
+#takeover .foil.near {
+  width: 31vw;
+  height: 115vh;
+  opacity: 0.88;
+}
+#takeover .left {
+  left: 0;
+}
+#takeover .right {
+  right: 0;
+}
+#takeover .wing {
+  position: absolute;
+  width: 28vw;
+  top: 0;
+  height: 100%;
+  opacity: 0.96;
+}
+#takeover .wing i {
+  display: block;
+  height: 50%;
+  width: 100%;
+  transform: skewX(-26deg);
+  background: linear-gradient(
+    90deg,
+    transparent 14%,
+    var(--edge) 61%,
+    var(--shine) 62%,
+    transparent 62.5% 67%,
+    var(--edge) 68%,
+    transparent 69% 74%,
+    var(--shine) 74%,
+    transparent 75%
+  );
+}
+#takeover .wing i + i {
+  transform: skewX(26deg);
+}
+#takeover .wing.right i {
+  scale: -1 1;
+}
+#takeover .flare {
+  position: absolute;
+  top: 73%;
+  left: 32%;
+  width: 36%;
+  height: 5%;
+  background:
+    radial-gradient(ellipse closest-side, white, transparent 24%),
+    radial-gradient(ellipse 50% 7%, white, var(--shine) 24%, transparent),
+    radial-gradient(ellipse 23% 48%, var(--edge), transparent);
+}
+#takeover[data-kind="win"] .flare {
+  top: 61%;
+}
+body:not([data-motion="full"]) #takeover :is(.flare, .wing, .foil, .sweep) {
+  display: none;
+}
+
+#takeover .sweep {
+  position: absolute;
+  top: 0;
+  width: 15vw;
+  height: 76%;
+  transform-origin: center bottom;
+  background: linear-gradient(
+    90deg,
+    transparent 3%,
+    var(--edge) 38%,
+    var(--shine) 50%,
+    var(--edge) 57%,
+    transparent 97%
+  );
+  clip-path: polygon(0 0, 100% 0, 53% 100%, 47% 100%);
+  opacity: 0;
+}
+#takeover .sweep.left {
+  left: 6vw;
+}
+#takeover .sweep.right {
+  right: 6vw;
+}
+
+.show-plate {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 74;
+  opacity: 0;
+  will-change: opacity;
+}
+#display-meter {
+  position: fixed;
+  z-index: 180;
+  right: 1vw;
+  top: 1vh;
+  padding: 0.5em 0.8em;
+  background: #02091eee;
+  color: white;
+  border-radius: 0.4em;
+  font: 600 max(13px, 1.8vh)/1.45 system-ui;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  pointer-events: none;
 }

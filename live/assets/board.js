@@ -5,7 +5,6 @@ import { enable, music, cue } from "./sound.js";
 let state,
   locked = false,
   timers = [],
-  flash,
   toast,
   id,
   joining = false;
@@ -106,41 +105,11 @@ document.addEventListener("keydown", (e) => {
     locked = send("hit", +e.key - 1);
   }
 });
-function party() {
-  if (!moving()) return;
-  for (let i = 0; i < 36; i++) {
-    const b = document.createElement("i");
-    b.className = "confetti";
-    b.style.cssText =
-      "left:" +
-      Math.random() * 100 +
-      "%;background:" +
-      ["#ffc24a", "#61bbff", "#ff4664", "#fff"][i % 4] +
-      ";--drift:" +
-      (Math.random() * 24 - 12) +
-      "vw;animation-delay:" +
-      Math.random() +
-      "s";
-    document.body.append(b);
-    setTimeout(() => b.remove(), 4200);
-  }
-}
 function banner(msg) {
   clearTimeout(toast);
   $("toast").textContent = msg;
   $("toast").hidden = false;
   toast = setTimeout(() => ($("toast").hidden = true), 1450);
-}
-function strike(n) {
-  clearTimeout(flash);
-  const el = $("strikes");
-  el.hidden = true;
-  void el.offsetHeight;
-  el.setAttribute("aria-label", n + (n === 1 ? " X" : " Xs"));
-  // SVG elements do not implement HTMLElement.hidden. Set the attribute.
-  [...el.children].forEach((x, i) => x.toggleAttribute("hidden", i >= n));
-  el.hidden = false;
-  flash = setTimeout(() => (el.hidden = true), 1630);
 }
 function tile(i, a, empty = false) {
   const el = $("board").children[i],
@@ -213,7 +182,6 @@ function render({ s, cue: c, survey }) {
   timers.forEach(clearTimeout);
   timers = [];
   $("toast").hidden = true;
-  $("strikes").hidden = true;
   const p = s.phase,
     side = s.names[s.side],
     title = ["intro", "final"].includes(p);
@@ -238,15 +206,19 @@ function render({ s, cue: c, survey }) {
     ).join("");
   }
   for (const [i, k] of ["left", "right"].entries()) {
-    $("name-" + k).textContent = s.names[i].toUpperCase();
-    $("num-" + k).textContent = s.scores[i];
+    if (old?.names[i] !== s.names[i])
+      $("name-" + k).textContent = s.names[i].toUpperCase();
+    if (old?.scores[i] !== s.scores[i]) $("num-" + k).textContent = s.scores[i];
     $("score-" + k).classList.toggle("active", s.side === i);
     const tally = $("tally-" + k);
     tally.hidden = !(
       (p === "play" && s.side === i) ||
       (p === "steal" && s.side !== i)
     );
-    if (!tally.hidden) {
+    if (
+      !tally.hidden &&
+      tally.getAttribute("aria-label") !== s.strikes + " of 3 strikes"
+    ) {
       tally.setAttribute("aria-label", s.strikes + " of 3 strikes");
       tally.innerHTML = [1, 2, 3]
         .map((n) =>
@@ -259,10 +231,11 @@ function render({ s, cue: c, survey }) {
   }
   $("title").hidden = !title;
   $("board").hidden = $("pot").hidden = title;
-  $("title").innerHTML =
-    p === "intro"
-      ? '<div class="logo">FAMILY<br>FEUD</div><small>LET’S PLAY</small>'
-      : esc(s.names[s.winner]) + "<small>CHAMPIONS</small>";
+  if (title)
+    $("title").innerHTML =
+      p === "intro"
+        ? '<div class="logo">FAMILY<br>FEUD</div><small>LET’S PLAY</small>'
+        : esc(s.names[s.winner]) + "<small>CHAMPIONS</small>";
   const labels = {
     intro: s.boardTitle || defaultTitle,
     ready: "Face-off",
@@ -300,9 +273,7 @@ function render({ s, cue: c, survey }) {
     c === "failed" || p === "face" || p === "choice" ? 1 : s.strikes || 1;
   const top = !!s.tiles[0] && !old?.tiles[0];
   cue(c, { top, strikes });
-  if (c === "strike" || c === "failed") strike(strikes);
   if (c === "hit") banner(side + " buzzed first");
-  if (c === "final" || c === "clear" || c === "win") party();
   if (p === "steal" && c === "strike")
     timers.push(setTimeout(() => banner(side + " can steal!"), 1640));
 }

@@ -65,11 +65,15 @@ The generic join page shows the default until it knows the room. Enter the TV co
 
 Refresh all three displays after upgrading. Under **Music & rules** in Safari or **Stage & sound** in the app, choose **Show** for sweeping spotlights, floor reflections and win celebrations, **Gentle** for slower movement, or **Still** for a steady set. The room remembers the choice. Each screen can independently request reduced motion through its operating system. The lights render locally without a video download.
 
+[Run the full-screen TV test](https://kulinich.tech/familyfeud/listen/display.html) on the computer driving the TV. It plays three strikes and a championship with sound without joining a room. Press **D** on any game display to toggle the same browser timing meter. The size is the browser viewport in device pixels. The rate measures browser callbacks. The TV input information and computer display settings show the actual video signal.
+
+In Show mode a miss fills the main board and the affected team monitor. A round win shows the awarded points on the TV and the updated total on the winning monitor. A failed steal shows the miss first. A correct last answer gets time to flip before the celebration. The next game action clears the overlay immediately. Gentle reduces motion and Still keeps the result static. The live animations use the browser’s refresh timing. The recorded sound check is a separate 1080p60 preview.
+
 The set follows the display resolution up to 4K. The browser moves the lights and reflections at its own refresh rate. For smooth playback, set the TV output to 60 Hz or higher, keep the display windows visible and enable graphics acceleration in the browser. If your HDMI connection only offers 30 Hz at 4K, try 1080p at 60 Hz.
 
 [Watch the silent 60 fps rehearsal](previews/stage.mp4). The main TV is above the two team monitors. The preview samples the animations at fixed intervals. Actual playback depends on the display and computer.
 
-With the local server running, use `npm run lighting` or `WEBKIT=1 npm run lighting` to check resizing, motion settings, buzzers and reveals. With Chrome installed, run `WIDTH=3840 npm run profile` for a five-second rendering trace with a 4K board and two 1080p score windows. Add `CUES=1` to include a buzz, reveal and round win. The trace measures browser rendering. Check the HDMI output separately in the computer’s display settings.
+With the local server running, use `npm run lighting` or `WEBKIT=1 npm run lighting` to check resizing, motion settings, buzzers and reveals. With Chrome installed, run `WIDTH=3840 npm run profile` for a five-second rendering trace with a 4K board and two 1080p score windows. Add `CUES=1` to include a buzz, reveal and round win. Use `WIDTH=3840 IMPACTS=1 npm run profile` to measure compositor draw gaps during each strike and a successful steal. Run `npm run display` to check the standalone test and reduced motion. Rebuild the static artwork with `node render-stage.js` on a machine with Chrome. The trace measures browser rendering. Check the HDMI output separately in the computer’s display settings.
 
 ## Connect the two team monitors
 

@@ -27,6 +27,7 @@ try {
       return page.locator("#turn");
     }),
   );
+  const [red, blue] = monitors.map((m) => m.page());
   await h.click("#close");
   await t.locator("#join button").first().click();
   await t.waitForFunction(
@@ -34,6 +35,10 @@ try {
       window.decoded.length === 18 &&
       window.audio.some((e) => e.key === "theme"),
   );
+  await t.keyboard.press("d");
+  await t.locator("#display-meter").waitFor();
+  await t.keyboard.press("d");
+  assert(await t.isHidden("#display-meter"));
   const act = (k, v) =>
     h
       .locator(
@@ -86,6 +91,8 @@ try {
     assert.equal(await t.locator("#strikes .x:visible").count(), i);
     assert.equal(await t.locator("#tally-right svg:not(.unused)").count(), i);
     assert.equal(await h.locator(".strike-meter .lit").count(), i);
+    assert.equal(await blue.locator("#strikes .x:visible").count(), i);
+    assert(await red.isHidden("#strikes"));
     await shot("strike" + i);
     await t.locator("#strikes").waitFor({ state: "hidden" });
     assert(await t.isVisible("#tally-right"));
@@ -103,21 +110,34 @@ try {
   await act("miss");
   await phase("won");
   assert.equal(await t.innerText("#num-right"), "38");
-  await t.waitForTimeout(1300);
+  await t
+    .locator("#strikes .call")
+    .filter({ hasText: "Steal denied" })
+    .waitFor();
+  await t.locator("#victory").waitFor();
+  await blue.locator("#victory").waitFor();
+  assert(await red.isHidden("#victory"));
   await act("undo");
   await phase("steal");
+  assert(await t.isHidden("#takeover"));
   await act("pick", 1);
   assert(await h.isDisabled('[data-act="miss"]'));
   await act("reveal");
   await phase("won");
   assert.equal(await t.innerText("#num-left"), "60");
   assert.equal(await t.innerText("#num-right"), "0");
-  await t.waitForTimeout(900);
+  await t.locator("#victory").waitFor();
+  await red.locator("#victory").waitFor();
+  assert(await blue.isHidden("#victory"));
+  assert.equal(await t.innerText("#victory .prize"), "+60 POINTS");
+  assert.equal(await red.innerText("#victory .prize"), "60 TOTAL");
+  await t.waitForTimeout(450);
   await shot("won");
   // A regular face-off accepts any listed answer. The face-off miss,
   // three counted strikes and failed steal are the only buzzer events.
   await h.selectOption("#next", "0");
   await act("start", 0);
+  await t.locator("#takeover").waitFor({ state: "hidden" });
   await act("arm");
   await act("hit", 0);
   await act("pick", 1);

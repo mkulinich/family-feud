@@ -106,7 +106,7 @@ body {
 }
 
 .score-pill__name {
-  font-size: clamp(14px, 2.2vh, 28px);
+  font-size: max(14px, 2.2vh);
   letter-spacing: 0.08em;
   opacity: 0.92;
   text-shadow: var(--text-shadow-deep);
@@ -117,7 +117,7 @@ body {
 }
 
 .score-pill__num {
-  font-size: clamp(40px, 11vh, 140px);
+  font-size: max(40px, 11vh);
   line-height: 1;
   text-shadow: var(--text-shadow-deep);
 }
@@ -156,7 +156,7 @@ body {
   border: 0.35vh solid var(--frame-gold);
   border-radius: 0.8vh;
   padding: 0.4vh 2vw;
-  font-size: clamp(28px, 5.5vh, 80px);
+  font-size: max(28px, 5.5vh);
   margin-bottom: 1.5vh;
   text-shadow: var(--text-shadow-deep);
   box-shadow:
@@ -209,7 +209,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(20px, 3vh, 40px);
+  font-size: max(20px, 3vh);
   color: #2a1a05;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   font-weight: 900;
@@ -230,7 +230,7 @@ body {
 
 .slot.revealed .slot__answer {
   display: block;
-  font-size: clamp(18px, 3.4vh, 44px);
+  font-size: max(18px, 3.4vh);
   color: #1a1a1a;
   text-shadow: 0 2px 0 rgba(255, 255, 255, 0.4);
   text-transform: uppercase;
@@ -247,7 +247,7 @@ body {
   height: 100%;
   background: linear-gradient(180deg, #2c79e6 0%, #133b8c 100%);
   border-left: 0.35vh solid var(--frame-gold);
-  font-size: clamp(20px, 3.6vh, 46px);
+  font-size: max(20px, 3.6vh);
   color: white;
   text-shadow: var(--text-shadow-deep);
   margin-left: auto;
@@ -278,48 +278,6 @@ body {
   }
   to {
     transform: perspective(80vh) rotateX(0);
-  }
-}
-.strikes {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.6vw;
-  z-index: 50;
-  pointer-events: none;
-  background: radial-gradient(ellipse, #01051b55, transparent 76%);
-  animation: strike-flash 1620ms linear forwards;
-}
-.strikes .x {
-  width: min(26vw, 46vh);
-  height: auto;
-  filter: drop-shadow(0 1vh 0.6vh #000b);
-  animation: x-hit 245ms cubic-bezier(0.16, 0.78, 0.2, 1) both;
-}
-.strikes .x[hidden],
-.strikes[hidden] {
-  display: none !important;
-}
-@keyframes x-hit {
-  from {
-    transform: scale(1.32);
-  }
-  58% {
-    transform: scale(0.96);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-@keyframes strike-flash {
-  0%,
-  86% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 .tally {
@@ -808,21 +766,6 @@ summary {
   margin-top: 3vh;
   font-size: 7vh;
 }
-.confetti {
-  position: fixed;
-  top: -5%;
-  width: 0.7vw;
-  height: 1.5vw;
-  animation: fall 3s linear forwards;
-  z-index: 55;
-  pointer-events: none;
-}
-@keyframes fall {
-  to {
-    transform: translate3d(var(--drift), 112vh, 0) rotate(720deg)
-      rotateY(1260deg);
-  }
-}
 .board-frame {
   padding: 4vh min(6.5vw, 10.5vh) 11.5vh;
 }
@@ -899,8 +842,4 @@ summary {
 #publicCode {
   font-size: 6vh;
   letter-spacing: 0.16em;
-}
-
-.stage:has(#strikes:not([hidden])) .tally {
-  visibility: hidden;
 }

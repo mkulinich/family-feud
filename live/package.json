@@ -9,6 +9,7 @@
     "survey": "node test/survey-browser.js",
     "crowd": "node test/crowd.js",
     "profile": "node test/motion-profile.js",
+    "display": "node test/display.js",
     "lighting": "node test/lighting.js",
     "title": "node test/title.js",
     "codes": "node test/codes.js",

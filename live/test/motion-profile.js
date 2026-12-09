@@ -40,34 +40,39 @@ try {
       return {
         p,
         async sample() {
-          return p.evaluate(async (i) => {
-            performance.mark("feud-screen-" + i);
-            const times = [];
-            await new Promise((resolve) =>
-              requestAnimationFrame(function frame(t) {
-                times.push(t);
-                if (t - times[0] < 5000) requestAnimationFrame(frame);
-                else resolve();
-              }),
-            );
-            const delta = times
-              .slice(1)
-              .map((t, i) => t - times[i])
-              .sort((a, b) => a - b);
-            return {
-              size: [innerWidth, innerHeight],
-              canvas: [...document.querySelectorAll("#lights, #lights canvas")]
-                .filter((e) => e.tagName === "CANVAS")
-                .map((e) => [e.width, e.height]),
-              callbacksPerSecond: +(
-                (1000 * delta.length) /
-                (times.at(-1) - times[0])
-              ).toFixed(1),
-              p95ms: +delta[Math.floor(delta.length * 0.95)].toFixed(1),
-              over25ms: delta.filter((t) => t > 25).length,
-              animations: document.getAnimations().length,
-            };
-          }, i);
+          return p.evaluate(
+            async ([i, duration]) => {
+              performance.mark("feud-screen-" + i);
+              const times = [];
+              await new Promise((resolve) =>
+                requestAnimationFrame(function frame(t) {
+                  times.push(t);
+                  if (t - times[0] < duration) requestAnimationFrame(frame);
+                  else resolve();
+                }),
+              );
+              const delta = times
+                .slice(1)
+                .map((t, i) => t - times[i])
+                .sort((a, b) => a - b);
+              return {
+                size: [innerWidth, innerHeight],
+                canvas: [
+                  ...document.querySelectorAll("#lights, #lights canvas"),
+                ]
+                  .filter((e) => e.tagName === "CANVAS")
+                  .map((e) => [e.width, e.height]),
+                callbacksPerSecond: +(
+                  (1000 * delta.length) /
+                  (times.at(-1) - times[0])
+                ).toFixed(1),
+                p95ms: +delta[Math.floor(delta.length * 0.95)].toFixed(1),
+                over25ms: delta.filter((t) => t > 25).length,
+                animations: document.getAnimations().length,
+              };
+            },
+            [i, process.env.IMPACTS ? 12500 : 5000],
+          );
         },
       };
     }),
@@ -77,11 +82,13 @@ try {
   await screens[0].p.waitForTimeout(1800);
   // Attribute Chromium compositor draws to the renderer for each isolated
   // display. This measures a different part of the pipeline from callbacks.
+  const marks = new Map();
   const renderers = new Map(),
     draws = new Map();
   cdp.on("Tracing.dataCollected", ({ value }) => {
     for (const { name, pid, ts } of value) {
       if (name.startsWith("feud-screen-")) renderers.set(name, pid);
+      if (name.startsWith("impact-")) marks.set(name, ts);
       if (name === "DrawFrame") {
         if (!draws.has(pid)) draws.set(pid, []);
         draws.get(pid).push(ts);
@@ -100,6 +107,30 @@ try {
     await h.click('[data-act=pick][data-v="0"]');
     await h.click("[data-act=reveal]");
     await h.click('[data-act=play][data-v="1"]');
+    if (process.env.IMPACTS) {
+      // Measure from the actual TV scene change, excluding host and network delay.
+      await t.evaluate(() => {
+        const root = document.querySelector("#takeover"),
+          strikes = document.querySelector("#strikes");
+        new MutationObserver(() => {
+          if (!root.hidden)
+            performance.mark(
+              "impact-" +
+                (strikes.hidden ? "win" : "strike" + strikes.dataset.count),
+            );
+        }).observe(root, { attributes: true, attributeFilter: ["hidden"] });
+      });
+      for (let i = 1; i <= 3; i++) {
+        await h.click("[data-act=miss]");
+        await t.locator("#strikes").waitFor();
+        await t.locator("#strikes").waitFor({ state: "hidden" });
+      }
+      await h.click('[data-act=pick][data-v="1"]');
+      await h.click("[data-act=reveal]");
+      await t.locator("#victory").waitFor();
+      await t.locator("#victory").waitFor({ state: "hidden" });
+      return;
+    }
     await t.waitForTimeout(850);
     h.once("dialog", (d) => d.accept());
     await h.locator('[data-act=award][data-v="1"]').evaluate((e) => e.click());
@@ -107,7 +138,7 @@ try {
   }
   const [metrics] = await Promise.all([
     Promise.all(screens.map((s) => s.sample())),
-    process.env.CUES ? cues() : null,
+    process.env.CUES || process.env.IMPACTS ? cues() : null,
   ]);
   const done = new Promise((resolve) =>
     cdp.once("Tracing.tracingComplete", resolve),
@@ -132,6 +163,26 @@ try {
       .slice(1)
       .map((t, j) => (t - times[j]) / 1000)
       .sort((a, b) => a - b);
+    if (!i && process.env.IMPACTS) {
+      if (marks.size !== 4) throw Error("Missing impact timing markers");
+      m.impacts = {};
+      for (const [key, start] of marks) {
+        const end = start + (key.endsWith("win") ? 3200000 : 1700000);
+        const gaps = times
+          .slice(1)
+          .flatMap((t, j) =>
+            t >= start && t <= end ? [(t - times[j]) / 1000] : [],
+          )
+          .sort((a, b) => a - b);
+        if (!gaps.length) throw Error("No frames for " + key);
+        m.impacts[key] = {
+          draws: gaps.length,
+          p95ms: +gaps[Math.floor(gaps.length * 0.95)].toFixed(1),
+          maxMs: +gaps.at(-1).toFixed(1),
+          over25ms: gaps.filter((g) => g > 25).length,
+        };
+      }
+    }
     m.drawP95ms = +gaps[Math.floor(gaps.length * 0.95)].toFixed(1);
     m.drawMaxMs = +gaps.at(-1).toFixed(1);
   }
