@@ -106,3 +106,28 @@ test("Room titles default for older games and survive rounds and deck changes", 
   act(s, { type: "boardTitle", v: "   " });
   assert.equal(audience(s).boardTitle, "THE BIG BOARD");
 });
+
+test("A face-off can start three-strike play in one tap, with one chance to steal", () => {
+  const { s, go } = match();
+  assert.equal(go("firstStrike"), "strike");
+  assert.deepEqual([s.phase, s.side, s.strikes], ["play", 1, 1]);
+  assert.throws(() => go("firstStrike"));
+  go("reveal", 0);
+  assert.equal(s.strikes, 1);
+  go("miss");
+  assert.deepEqual([s.phase, s.side, s.strikes], ["play", 1, 2]);
+  go("miss");
+  assert.deepEqual([s.phase, s.side, s.strikes], ["steal", 0, 3]);
+  const before = structuredClone(s);
+  go("reveal", 1);
+  assert.deepEqual(s.scores, [60, 0]);
+  assert.equal(s.phase, "won");
+  assert.throws(() => go("miss"));
+  act(before, { type: "miss" });
+  assert.deepEqual(before.scores, [0, 38]);
+  assert.equal(before.phase, "won");
+  go("sudden", 1);
+  go("arm");
+  go("hit", 0);
+  assert.throws(() => go("firstStrike"));
+});

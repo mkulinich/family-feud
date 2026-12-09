@@ -1,0 +1,125 @@
+import { chromium, webkit } from "playwright";
+import assert from "node:assert/strict";
+const base = process.env.BASE || "http://localhost:8797/familyfeud/";
+const browser = process.env.WEBKIT
+  ? await webkit.launch()
+  : await chromium.launch({ channel: "chrome" });
+try {
+  const h = await browser.newPage({ viewport: { width: 1194, height: 834 } }),
+    t = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const errors = [];
+  for (const p of [h, t]) {
+    p.setDefaultTimeout(12000);
+    p.on("pageerror", (e) => errors.push(e.message));
+  }
+  await t.addInitScript(() => {
+    window.audio = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.audio.push([
+        this.buffer.duration,
+        args[0] - this.context.currentTime,
+      ]);
+      return start.apply(this, args);
+    };
+  });
+  await h.goto(base + "host/");
+  await h.click("#create");
+  const code = h.locator("#big").filter({ hasText: /[A-Z2-9]{8}/ });
+  await code.waitFor();
+  await t.goto(base + "?room=" + (await code.innerText()));
+  const monitors = await Promise.all(
+    ["red", "blue"].map(async (side) => {
+      const page = await browser.newPage();
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(base + side + "/?room=" + (await code.innerText()));
+      return page.locator("#turn");
+    }),
+  );
+  await h.click("#close");
+  await t.locator("#join button").first().click();
+  await t.waitForFunction(() =>
+    window.audio.some(([d]) => Math.abs(d - 45) < 0.06),
+  );
+  const act = (k, v) =>
+    h
+      .locator(
+        '[data-act="' +
+          k +
+          '"]' +
+          (v === undefined ? "" : '[data-v="' + v + '"]'),
+      )
+      .first()
+      .click();
+  const phase = (p) =>
+    t.locator('body[data-look="' + p + '"]').waitFor({ state: "attached" });
+  const shot = async (n) => {
+    if (process.env.SHOTS)
+      await t.screenshot({ path: process.env.SHOTS + "/" + n + ".png" });
+  };
+  await act("start");
+  await act("question");
+  await act("arm");
+  await act("hit", 0);
+  await act("miss");
+  await phase("face");
+  await t.locator("#strikes").waitFor();
+  assert.equal(await t.locator("#strikes .x:visible").count(), 1);
+  await h.getByText("Blue answers next", { exact: true }).waitFor();
+  await act("firstStrike");
+  for (let i = 1; i <= 3; i++) {
+    if (i === 2) {
+      await act("pick", 0);
+      await act("reveal");
+      await t.locator(".slot.revealed").first().waitFor();
+    }
+    if (i > 1) await act("miss");
+    await phase(i === 3 ? "steal" : "play");
+    await t
+      .locator('#tally-right[aria-label="' + i + ' of 3 strikes"]')
+      .waitFor({ state: "attached" });
+    await t.waitForTimeout(320);
+    assert.equal(await t.locator("#strikes .x:visible").count(), i);
+    assert.equal(await t.locator("#tally-right svg:not(.unused)").count(), i);
+    assert.equal(await h.locator(".strike-meter .lit").count(), i);
+    await shot("strike" + i);
+    await t.locator("#strikes").waitFor({ state: "hidden" });
+    assert(await t.isVisible("#tally-right"));
+    await monitors[1]
+      .filter({
+        hasText: i === 3 ? "Struck out ×××" : "In play " + "×".repeat(i),
+      })
+      .waitFor();
+    if (i === 3)
+      await monitors[0].filter({ hasText: "Chance to steal" }).waitFor();
+  }
+  await h.getByText("Red can steal", { exact: true }).waitFor();
+  await t.locator("#toast").filter({ hasText: "Red can steal" }).waitFor();
+  await shot("steal");
+  await act("miss");
+  await phase("won");
+  assert.equal(await t.innerText("#num-right"), "38");
+  await t.waitForTimeout(1300);
+  await act("undo");
+  await phase("steal");
+  await act("pick", 1);
+  await act("reveal");
+  await phase("won");
+  assert.equal(await t.innerText("#num-left"), "60");
+  assert.equal(await t.innerText("#num-right"), "0");
+  await t.waitForTimeout(900);
+  await shot("won");
+  const sounds = await t.evaluate(() => window.audio);
+  const events = (duration) =>
+    sounds.filter(([d]) => Math.abs(d - duration) < 0.06);
+  assert.equal(events(1.5).length, 5, JSON.stringify(sounds));
+  assert.ok(events(6.5625).some(([, delay]) => delay > 1));
+  assert.ok(events(6.5625).some(([, delay]) => delay > 0.25 && delay < 0.4));
+  for (const d of [2.8125, 1.875]) assert.ok(events(d).length);
+  assert.deepEqual(errors, []);
+  console.log(
+    "Face-off miss, 1/2/3 visible Xs, persistent tally, failed steal, Undo, successful steal, buzzer and delayed fanfares passed.",
+  );
+} finally {
+  await browser.close();
+}

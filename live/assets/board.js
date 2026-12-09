@@ -136,16 +136,34 @@ function strike(n) {
   const el = $("strikes");
   el.hidden = true;
   void el.offsetHeight;
-  [...el.children].forEach((x, i) => (x.hidden = i >= n));
+  el.setAttribute("aria-label", n + (n === 1 ? " X" : " Xs"));
+  // SVG elements do not implement HTMLElement.hidden. Set the attribute.
+  [...el.children].forEach((x, i) => x.toggleAttribute("hidden", i >= n));
   el.hidden = false;
-  flash = setTimeout(() => (el.hidden = true), 1520);
+  flash = setTimeout(() => (el.hidden = true), 1630);
 }
 function tile(i, a, empty = false) {
   const el = $("board").children[i],
     key = JSON.stringify([a, empty]);
   if (el.dataset.key === key) return;
+  const flip =
+    moving() && a && el.querySelector(".slot__num") && el.offsetWidth;
+  if (flip) {
+    const face = el.cloneNode(true),
+      box = el.getBoundingClientRect();
+    face.classList.add("outgoing-tile");
+    Object.assign(face.style, {
+      left: box.left + "px",
+      top: box.top + "px",
+      width: box.width + "px",
+      height: box.height + "px",
+    });
+    document.body.append(face);
+    setTimeout(() => face.remove(), 180);
+  }
   el.dataset.key = key;
   el.className = "slot" + (empty ? " empty" : a ? " revealed" : "");
+  if (flip) el.classList.add("turning");
   el.innerHTML = empty
     ? ""
     : a
@@ -223,6 +241,21 @@ function render({ s, cue: c, survey }) {
     $("name-" + k).textContent = s.names[i].toUpperCase();
     $("num-" + k).textContent = s.scores[i];
     $("score-" + k).classList.toggle("active", s.side === i);
+    const tally = $("tally-" + k);
+    tally.hidden = !(
+      (p === "play" && s.side === i) ||
+      (p === "steal" && s.side !== i)
+    );
+    if (!tally.hidden) {
+      tally.setAttribute("aria-label", s.strikes + " of 3 strikes");
+      tally.innerHTML = [1, 2, 3]
+        .map((n) =>
+          n <= s.strikes
+            ? '<svg viewBox="0 0 100 104"><use href="#strike-mark"/></svg>'
+            : '<svg class="unused" viewBox="0 0 100 104"></svg>',
+        )
+        .join("");
+    }
   }
   $("title").hidden = !title;
   $("board").hidden = $("pot").hidden = title;
@@ -248,10 +281,7 @@ function render({ s, cue: c, survey }) {
     ? "FAMILY FEUD"
     : (s.sudden ? "SUDDEN DEATH" : "ROUND " + s.n + "   ·   " + s.mult + "×") +
       "   ·   " +
-      labels[p] +
-      (s.strikes && ["play", "steal"].includes(p)
-        ? "   " + "❌".repeat(s.strikes)
-        : "");
+      labels[p];
   $("pot").textContent = s.pot;
   let delay = 0;
   for (let i = 0; i < 8; i++) {
@@ -274,5 +304,5 @@ function render({ s, cue: c, survey }) {
   if (c === "hit") banner(side + " buzzed first");
   if (c === "final" || c === "clear" || c === "win") party();
   if (p === "steal" && c === "strike")
-    timers.push(setTimeout(() => banner(side + " can steal!"), 1550));
+    timers.push(setTimeout(() => banner(side + " can steal!"), 1640));
 }

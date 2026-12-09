@@ -8,7 +8,72 @@
     <link rel="stylesheet" href="stage.css" />
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="red-enamel" x2="0" y2="1">
+          <stop stop-color="#ff6247" />
+          <stop offset=".18" stop-color="#ff160d" />
+          <stop offset=".54" stop-color="#ec0004" />
+          <stop offset="1" stop-color="#b40009" />
+        </linearGradient>
+        <path
+          id="cross"
+          d="M16 14 H37 L50 35 L63 14 H84 L61 49 L85 86 H64 L50 63 L36 86 H15 L39 49 Z"
+        />
+        <symbol id="strike-mark" viewBox="0 0 100 104">
+          <rect
+            x="4"
+            y="7"
+            width="92"
+            height="92"
+            rx="3"
+            fill="#050914"
+            fill-opacity=".86"
+            stroke="#12040a"
+            stroke-width="7"
+          />
+          <rect
+            x="4"
+            y="4"
+            width="92"
+            height="92"
+            rx="2"
+            fill="none"
+            stroke="#ffb49a"
+            stroke-width="6"
+          />
+          <rect
+            x="4"
+            y="4"
+            width="92"
+            height="92"
+            rx="2"
+            fill="none"
+            stroke="#fc130c"
+            stroke-width="5.3"
+          />
+          <use
+            href="#cross"
+            transform="translate(0 2.1)"
+            fill="#640007"
+            stroke="#310006"
+            stroke-width="2"
+          />
+          <use
+            href="#cross"
+            fill="url(#red-enamel)"
+            stroke="#ffad93"
+            stroke-width=".55"
+          />
+        </symbol>
+      </defs>
+    </svg>
     <div class="stage">
+      <div class="strikes" id="strikes" role="img" hidden>
+        <svg class="x" viewBox="0 0 100 104"><use href="#strike-mark" /></svg>
+        <svg class="x" viewBox="0 0 100 104"><use href="#strike-mark" /></svg>
+        <svg class="x" viewBox="0 0 100 104"><use href="#strike-mark" /></svg>
+      </div>
       <header class="question-banner" id="question-banner">
         <div class="question-text" id="question-text">Get ready…</div>
       </header>
@@ -17,21 +82,19 @@
         <div class="score-pill score-pill--left" id="score-left">
           <div class="score-pill__name" id="name-left">Team 1</div>
           <div class="score-pill__num" id="num-left">0</div>
+          <div class="tally" id="tally-left" hidden></div>
         </div>
 
         <div class="board-frame">
           <div class="pot" id="pot">0</div>
           <div id="title" hidden></div>
           <div class="board" id="board"></div>
-          <div class="strikes" id="strikes" hidden>
-            <span class="x">X</span><span class="x">X</span
-            ><span class="x">X</span>
-          </div>
         </div>
 
         <div class="score-pill score-pill--right" id="score-right">
           <div class="score-pill__name" id="name-right">Team 2</div>
           <div class="score-pill__num" id="num-right">0</div>
+          <div class="tally" id="tally-right" hidden></div>
         </div>
       </div>
 

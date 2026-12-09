@@ -38,7 +38,7 @@ function playRevealSynth() {
   clickOsc.stop(t + 0.05);
 }
 
-// "EHHHHH!" — uses the show's actual buzzer sample if loaded, falls back to synth.
+// Emergency fallback if a miss arrives before the buzzer recording has decoded.
 function playStrikeSynth() {
   const t = audioCtx.currentTime;
   const dur = 0.55;
@@ -118,10 +118,16 @@ export async function enable(file) {
   }
   audioCtx = new AudioContext();
   masterGain = audioCtx.createGain();
-  masterGain.connect(audioCtx.destination);
+  const safety = audioCtx.createDynamicsCompressor();
+  safety.threshold.value = -4;
+  safety.knee.value = 2;
+  safety.ratio.value = 12;
+  safety.attack.value = 0.002;
+  safety.release.value = 0.12;
+  masterGain.connect(safety).connect(audioCtx.destination);
   await audioCtx.resume();
   await Promise.all(
-    ["theme", "clock", "victory"].map(async (k) => {
+    ["strike", "buzz", "round", "victory", "theme", "clock"].map(async (k) => {
       try {
         let bytes =
           k === "theme" && file
@@ -136,14 +142,15 @@ export async function enable(file) {
   );
 }
 let playing;
-function sample(k, loop = false) {
+function sample(k, loop = false, delay = 0, level = 1) {
   if (!tracks[k]) return;
   const src = audioCtx.createBufferSource(),
     g = audioCtx.createGain();
   src.buffer = tracks[k];
   src.loop = loop;
   src.connect(g).connect(masterGain);
-  src.start();
+  g.gain.value = level;
+  src.start(audioCtx.currentTime + delay);
   return { src, g };
 }
 function tones(notes, d = 0.12, w = "sine") {
@@ -161,25 +168,72 @@ function tones(notes, d = 0.12, w = "sine") {
     o.stop(t + d * 2);
   });
 }
+let sting, lastStrike;
+function fade(track) {
+  if (!track) return;
+  const t = audioCtx.currentTime;
+  track.g.gain.setTargetAtTime(0, t, 0.022);
+  track.src.stop(t + 0.12);
+}
+function dip(seconds) {
+  duck = audioCtx.currentTime + seconds;
+  playing?.g.gain.setTargetAtTime(0.055, audioCtx.currentTime, 0.024);
+}
+function wrong() {
+  fade(sting);
+  fade(lastStrike);
+  lastStrike = sample("strike");
+  if (!lastStrike) playStrikeSynth();
+  dip(1.1);
+}
 export function cue(c) {
   if (!audioCtx) return;
   if (["win", "clear", "final", "failed"].includes(c)) {
+    fade(sting);
+    fade(lastStrike);
     if (c === "clear") playRevealSynth();
-    if (c === "failed") playStrikeSynth();
-    duck = Date.now() + 3900;
-    const delay = c === "failed" ? 630 : c === "clear" ? 260 : 0;
-    setTimeout(() => sample("victory"), delay);
-  } else if (c === "ding") playRevealSynth();
-  else if (c === "strike") playStrikeSynth();
+    if (c === "failed") wrong();
+    const delay = c === "failed" ? 1.05 : c === "clear" ? 0.32 : 0;
+    if (last?.music !== "off") {
+      sting = sample("victory", false, delay, 0.86);
+      dip(delay + (tracks.victory?.duration ?? 6));
+    }
+  } else if (c === "ding") {
+    if (last?.phase !== "won") {
+      fade(sting);
+      fade(lastStrike);
+    }
+    dip(0.67);
+    playRevealSynth();
+  } else if (c === "strike") wrong();
   else if (c === "duplicate") tones([330, 247, 330, 247], 0.12, "triangle");
-  else if (c === "hit") tones([659, 988, 1318], 0.14, "triangle");
-  else if (c === "arm") tones([494, 740], 0.08);
-  else if (c === "round") tones([392, 494, 587, 784], 0.14, "triangle");
-  else if (c === "turn") tones([440, 554], 0.06);
+  else if (c === "hit" || c === "round") {
+    fade(sting);
+    fade(lastStrike);
+    const key = c === "hit" ? "buzz" : "round";
+    sting =
+      c === "round" && last?.music === "off"
+        ? null
+        : sample(key, false, 0, 0.83);
+    if (!sting && c === "hit") tones([659, 988, 1318], 0.14, "triangle");
+    dip(key === "buzz" ? 1.1 : 2.1);
+  } else if (c === "arm") {
+    fade(sting);
+    tones([494, 740], 0.08);
+  } else if (c === "turn") tones([440, 554], 0.06);
   else if (c === "pollEnd" || c === "end" || c === "zero")
     tones([330, 247, 196], 0.19, "triangle");
 }
 export function music(s) {
+  if (
+    audioCtx &&
+    last &&
+    ((last.phase === "won" && s.phase !== "won" && s.phase !== "final") ||
+      (s.music === "off" && last.music !== "off"))
+  ) {
+    fade(sting);
+    duck = 0;
+  }
   last = s;
   if (!audioCtx) return;
   const t = audioCtx.currentTime,
@@ -211,7 +265,8 @@ export function music(s) {
                 (f?.done && f.total >= 200)
               ? "theme"
               : "";
-  if (next !== bed) {
+  const starting = next !== bed;
+  if (starting) {
     if (playing) {
       playing.g.gain.setTargetAtTime(0, t, 0.16);
       playing.src.stop(t + 1);
@@ -222,8 +277,8 @@ export function music(s) {
   }
   if (playing)
     playing.g.gain.setTargetAtTime(
-      Date.now() < duck ? 0.06 : bed === "clock" ? 0.22 : 0.54,
+      t < duck ? 0.055 : bed === "clock" ? 0.36 : 0.78,
       t,
-      0.17,
+      t < duck ? 0.024 : starting ? 0.015 : 0.17,
     );
 }

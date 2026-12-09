@@ -6,9 +6,15 @@ For the native iPad console, see the [TestFlight host guide](../iPad/README.md).
 2. Connect a computer to the TV by HDMI. Open the [TV board](https://kulinich.tech/familyfeud/), enter the iPad’s room code and click **Open board with sound**. Press **F** for full screen. Send the computer’s audio to the TV or PA. Keep the board focused. The iPad stays private.
 3. In **Game setup**, name the teams and save. The 20 starter questions have illustrative scores. Export the CSV as a template or paste a replacement. Importing replaces the deck and restarts scoring. Reserve the final five questions for Fast Money. Decks shorter than five use the starter finale.
 4. Use **Music & rules** to show instructions, then return to the board. Automatic music fades the opening theme when the first round starts. The clock has its own music and final countdown. Wins trigger a fanfare. To substitute a theme you have permission to use, choose it on the TV join page each session. The file stays on that computer.
-5. Select a question and start the round. Read it aloud. Showing the question on TV is optional. Tap **Arm buzzers** when ready. The first key wins the right to answer. The host can also pick the side manually. Select an answer privately, then tap **Reveal**. Use **Miss** when appropriate. The game tracks the better face-off answer and prompts for play or pass.
+5. Select a question and start the round. Read it aloud. Showing the question on TV is optional. Tap **Arm buzzers** when ready. The first key wins the right to answer. The host can also pick the side manually. Select an answer privately, then tap **Reveal**. For a standard face-off, use **Face-off miss**. The game compares answers and prompts for play or pass. To count the first miss immediately, tap **Strike 1 · [team] plays**. You can also skip the buzz and pick **Play · [team]** before arming.
 6. The third strike switches to a steal. A correct steal adds its value to the bank. A miss gives the defending team the bank. Reveal remaining answers after scoring without changing the total. Use **Undo** or the overrides for corrections. The default multipliers are 1, 1, 2, then 3. The host decides when to crown the winner. For a tie, choose an unused question and **Sudden death**. Only the top answer wins.
 7. In Fast Money, read the five prompts. The clocks are 20 and 25 seconds. Write down answers while hosting or enter them afterward. Exact matches fill scores. For synonyms, use the survey list or adjust points. Save before revealing answers and points one tap at a time. Hide the board before bringing in player two. Use the duplicate sound to request a replacement. The combined goal is 200.
+
+## Three strikes on TV
+
+[Watch the 30-second rehearsal with sound](previews/strikes.mp4). Refresh all displays after an update. Open the TV with sound, leave the optional theme file blank and use automatic music for the original orchestral score.
+
+Use the numbered strike button on each miss. One, two, then three framed Xs appear with the buzzer. The smaller tally stays between guesses, even after a correct answer. The third miss gives the other team one guess automatically. Reveal a matching answer or tap the miss button. No extra buzz or manual score change is needed.
 
 ## Choose an easy audience code
 
@@ -89,4 +95,6 @@ Run `npm test` for rules. With Playwright Chromium and WebKit installed, run `np
 
 Cloudflare Worker `kulinich-family-feud` handles only /familyfeud and /familyfeud/* on kulinich.tech. Each room uses a SQLite-backed Durable Object with WebSockets, saved state and up to 32 undo steps. The Worker sends a filtered board to TVs. Deploy from here with `secret run -e CLOUDFLARE_API_TOKEN="Cloudflare - API Token - Kulinich" -- npm run deploy` using the Kulinich account. No Pages deployment is required.
 
-Conrad Chu’s MIT notice is in assets/LICENSE.txt. The original music can be regenerated with Python, NumPy and ffmpeg using score.py. No broadcast soundtrack is bundled.
+Conrad Chu’s MIT notice is in assets/LICENSE.txt. The original Home Field score uses recorded orchestral sections and percussion. The strike buzzer is modeled separately. Only finished mixes ship. No broadcast soundtrack is bundled.
+
+To render all six stereo MP3 files, install ffmpeg and Python with numpy, scipy, soundfile, pyloudnorm and pedalboard. Set `VSCO` to the root of [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) (CC0). Set `ORCHESTRA` to your installed Apple legacy Orchestral sample directory if it differs from the default in `score.py`. Run `python score.py` in this folder. Keep the [Apple instruments](https://support.apple.com/en-us/102034) local. Neither sample library is required for playback. Run `npm run strikes` and `WEBKIT=1 npm run strikes` against the local server to check both steal outcomes, displays and sound cues.

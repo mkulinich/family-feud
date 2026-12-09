@@ -102,13 +102,23 @@ struct LiveShow: View {
               : "Read the question, then arm the buzzers."
           ).font(.title3)
           Action("Arm buzzers", .gold) { r.send("arm") }
+          if !r.game["sudden"].yes {
+            Text("Or skip the face-off and start three-strike play").font(.subheadline)
+            sides("play", "Play · ")
+          }
         case "armed":
           Text("Listening for the first buzz").font(.title2.bold())
           Text("Use the physical buttons or choose the first player.")
           sides("hit", "")
         case "face":
           Text(who + " answers").font(.title.bold())
-          Action("Miss · No strike", .team(0)) { r.send("miss") }
+          if !r.game["sudden"].yes {
+            Action("Strike 1 · " + who + " plays", .team(0)) { r.send("firstStrike") }
+            Text(
+              "Strike 1 starts this team’s three-strike turn. Use Face-off miss to finish or continue the face-off without counting a strike."
+            ).font(.subheadline)
+          }
+          Action("Face-off miss") { r.send("miss") }
           Action("Reset buzzers") { r.send("arm") }
         case "choice":
           Text(who + " chooses").font(.title.bold())
@@ -117,9 +127,16 @@ struct LiveShow: View {
         case "play":
           Text(who + " plays").font(.title.bold())
           Text("\(r.game["strikes"].int) of 3 strikes")
-          Action("Strike", .team(0)) { r.send("miss") }
+          strikeMeter
+          let next = r.game["strikes"].int + 1
+          Action("Strike \(next)" + (next == 3 ? " · " + other + " can steal" : ""), .team(0)) {
+            r.send("miss")
+          }
         case "steal":
           Text(who + " can steal").font(.title.bold())
+          strikeMeter
+          Text("One chance. Select and reveal a correct answer to win the bank plus that answer.")
+            .font(.subheadline)
           Action("Miss · " + other + " keeps the bank", .team(0)) { r.send("miss") }
         case "won":
           let pot = r.game["pot"].int
@@ -151,6 +168,20 @@ struct LiveShow: View {
       isPresented: Binding(get: { confirmAward != nil }, set: { if !$0 { confirmAward = nil } }),
       presenting: confirmAward
     ) { i in Button("Award to " + r.team(i)) { r.send("award", i) } }
+  }
+  var strikeMeter: some View {
+    HStack(spacing: 10) {
+      ForEach(1...3, id: \.self) { i in
+        let active = i <= r.game["strikes"].int
+        Image(systemName: "xmark").font(.title.bold()).foregroundStyle(Color.red)
+          .opacity(active ? 1 : 0).frame(width: 46, height: 46)
+          .background(Color.ink, in: RoundedRectangle(cornerRadius: 5))
+          .overlay(
+            RoundedRectangle(cornerRadius: 5).stroke(active ? Color.red : Color.steel, lineWidth: 3)
+          )
+      }
+    }.accessibilityElement(children: .ignore).accessibilityLabel(
+      "Strike count \(r.game["strikes"].int)")
   }
   func sides(_ type: String, _ prefix: String) -> some View {
     HStack {

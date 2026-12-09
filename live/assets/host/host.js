@@ -308,6 +308,24 @@ function setup() {
     panel("New match", b("reset", "Reset scores and rounds", "", "red"))
   );
 }
+function strikeMeter(n) {
+  return (
+    '<div class="strike-meter" aria-label="' +
+    n +
+    ' strikes">' +
+    [1, 2, 3]
+      .map(
+        (i) =>
+          '<span class="' +
+          (i <= n ? "lit" : "") +
+          '">' +
+          (i <= n ? "✕" : "") +
+          "</span>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function show() {
   const p = s.phase,
     q = s.deck[s.i],
@@ -347,12 +365,19 @@ function show() {
         ? b("arm", "Arm buzzers", "", "gold wide")
         : "<p>Press 1 or 2 on the TV, or choose who buzzed below.</p>" +
           teams("hit", "");
+    if (!s.sudden && p === "ready")
+      actions +=
+        "<p>Or skip the face-off and start three-strike play</p>" +
+        teams("play", "Play · ");
   }
   if (p === "face") {
     prompt = who + (s.rank === null ? " answers first" : " answers next");
     actions =
-      "<p>Reveal their answer or mark a miss. The higher ranked answer wins the choice.</p>" +
-      b("miss", "Miss · No strike", "", "wide red") +
+      (s.sudden
+        ? "<p>Only the top answer wins. A miss gives the other team a turn.</p>"
+        : b("firstStrike", "Strike 1 · " + who + " plays", "", "wide red") +
+          "<p>Strike 1 starts this team’s three-strike turn. Use Face-off miss to finish or continue the face-off without counting a strike.</p>") +
+      b("miss", "Face-off miss", "", "wide") +
       b("arm", "Reset buzzers", "", "wide");
   }
   if (p === "choice") {
@@ -368,12 +393,23 @@ function show() {
       "<p>" +
       s.strikes +
       " of 3 strikes</p>" +
-      b("miss", "✕ Strike", "", "wide red");
+      strikeMeter(s.strikes) +
+      b(
+        "miss",
+        "Strike " +
+          (s.strikes + 1) +
+          (s.strikes === 2 ? " · " + other + " can steal" : ""),
+        "",
+        "wide red",
+      );
   }
   if (p === "steal") {
     prompt = who + " can steal";
     actions =
-      "<p>Reveal a correct answer to award the bank, or mark a miss.</p>" +
+      strikeMeter(3) +
+      "<p>One chance. Select and reveal a correct answer to win the bank plus that answer. A miss leaves the bank with " +
+      other +
+      ".</p>" +
       b("miss", "Miss · " + other + " keeps the bank", "", "wide red");
   }
   if (p === "won") {

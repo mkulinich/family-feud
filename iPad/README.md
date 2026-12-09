@@ -13,6 +13,8 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 
 ![Host prompt for a rehearsal with 12 votes and five answers](HostPrompt.png)
 
+For a three-strike turn, tap **Play · [team]** before arming, or buzz in and tap **Strike 1 · [team] plays** to count the first miss. **Face-off miss** keeps standard face-off rules and does not add a strike. During play the red button counts up. At three strikes, the other team gets one guess. Reveal a correct answer to award the bank plus that answer, or tap **Miss** to give the original team the bank. [Watch the rehearsal](../live/previews/strikes.mp4).
+
 Start a round in **Live show**. The private **Host prompt** stays at the bottom as you scroll. Read the introduction, arm the buzzers and ask the question. After a buzz, the script follows the face-off, play or pass, strikes, steal and round result. Tap **Round intro** to reread the opening and **Live cue** to return. Collapse the panel when you need more room.
 
 The wording rotates each round. The host can call out a number one answer, react to a pass, build suspense at two strikes and celebrate a steal or a successful defense. Reconnecting keeps the same line, and Undo restores the previous cue.

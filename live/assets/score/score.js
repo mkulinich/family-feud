@@ -65,9 +65,11 @@ function render({ s, cue }) {
             won: "Round winner",
             final: "Champions",
           }[s.phase] || "Team score"
-        : s.phase === "ready"
-          ? "Face-off"
-          : "Team score";
+        : s.phase === "steal"
+          ? "Struck out ×××"
+          : s.phase === "ready"
+            ? "Face-off"
+            : "Team score";
   fit();
 }
 if (id && /^[A-Z2-9]{8}$/.test(id)) {

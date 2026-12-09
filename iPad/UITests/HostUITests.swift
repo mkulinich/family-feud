@@ -10,6 +10,35 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(done.waitForNonExistence(timeout: 10))
   }
 
+  func testThreeStrikes() {
+    continueAfterFailure = false
+    let a = XCUIApplication()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    a.launch()
+    func tap(_ label: String) {
+      let b = a.buttons[label].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 20), label)
+      b.tap()
+    }
+    tap("Create a game")
+    closePairing(a)
+    tap("Start round 1")
+    tap("Show question on TV")
+    tap("Arm buzzers")
+    tap("Red")
+    tap("Strike 1 · Red plays")
+    tap("Select Refrigerator")
+    tap("Reveal Refrigerator")
+    tap("Strike 2")
+    tap("Strike 3 · Blue can steal")
+    tap("Miss · Red keeps the bank")
+    XCTAssertTrue(a.staticTexts["Red wins 38 points"].waitForExistence(timeout: 10))
+    tap("Undo")
+    tap("Select Stove")
+    tap("Reveal Stove")
+    XCTAssertTrue(a.staticTexts["Blue wins 60 points"].waitForExistence(timeout: 10))
+  }
+
   func testRehearsal() {
     continueAfterFailure = false
     let a = XCUIApplication()

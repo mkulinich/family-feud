@@ -267,6 +267,15 @@ export function act(s, { type: t, v }, now = Date.now()) {
       s.strikes = 0;
       break;
     }
+    case "firstStrike":
+      // The host can give the buzzing team control and count its first miss
+      // in a single undoable action. A standard face-off miss still passes.
+      phase("face");
+      check(!s.sudden);
+      s.phase = "play";
+      s.strikes = 1;
+      s.lastPlay = "firstStrike";
+      return "strike";
     case "miss":
       phase("face", "play", "steal");
       s.lastPlay = "miss";

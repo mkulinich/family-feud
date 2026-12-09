@@ -439,3 +439,25 @@ html {
   max-height: 25dvh;
   overflow: auto;
 }
+
+.strike-meter {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+.strike-meter span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid #52647e;
+  border-radius: 5px;
+  font-size: 34px;
+  font-weight: 1000;
+  line-height: 1;
+  color: #ff4652;
+  background: #070e21;
+}
+.strike-meter .lit {
+  border-color: #ff4652;
+}

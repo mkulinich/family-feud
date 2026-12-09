@@ -108,7 +108,13 @@ function opening(s, q, venue, turn) {
 function inPlay(s, turn, who, other, left) {
   const step = turn + s.shown.length;
   let reaction = "";
-  if (s.lastPlay === "pass")
+  if (s.lastPlay === "firstStrike")
+    reaction = pick(turn, [
+      `Strike one, ${who}! The board is yours. Shake it off!`,
+      `No luck on that one! ${who}, you’re playing with one strike.`,
+      `${who}, you’ve got the board. That’s your first strike!`,
+    ]);
+  else if (s.lastPlay === "pass")
     reaction = pick(turn, [
       `${other} passes! Over to ${who}.`,
       `They’re handing you the board, ${who}!`,

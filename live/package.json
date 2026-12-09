@@ -12,7 +12,8 @@
     "lighting": "node test/lighting.js",
     "title": "node test/title.js",
     "codes": "node test/codes.js",
-    "answers": "node test/live-answers.js"
+    "answers": "node test/live-answers.js",
+    "strikes": "node test/strikes.js"
   },
   "license": "MIT",
   "type": "module",

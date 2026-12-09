@@ -222,7 +222,6 @@ body {
 
 .slot.revealed {
   background: linear-gradient(180deg, #f6e8b8, #d6a943);
-  animation: flip-in 540ms cubic-bezier(0.18, 0.7, 0.25, 1);
 }
 
 .slot.revealed .slot__num {
@@ -255,24 +254,31 @@ body {
   align-self: stretch;
 }
 
-@keyframes flip-in {
-  0% {
-    transform: perspective(85vh) rotateX(88deg);
-    opacity: 0;
-  }
-  60% {
-    transform: perspective(85vh) rotateX(-8deg);
-    opacity: 1;
-  }
-  100% {
-    transform: perspective(85vh) rotateX(0deg);
-    opacity: 1;
+/* The numbered face folds away before the answer rotates into view. */
+.slot.revealed.turning {
+  animation: flip-in 330ms 165ms cubic-bezier(0.1, 0.7, 0.23, 1) backwards;
+}
+.outgoing-tile {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  animation: fold 170ms ease-in forwards;
+}
+@keyframes fold {
+  to {
+    transform: perspective(80vh) rotateX(-90deg);
   }
 }
-
-/* --- Strikes overlay --- */
-.strikes[hidden] {
-  display: none !important;
+@keyframes flip-in {
+  from {
+    transform: perspective(80vh) rotateX(90deg);
+  }
+  76% {
+    transform: perspective(80vh) rotateX(-7deg);
+  }
+  to {
+    transform: perspective(80vh) rotateX(0);
+  }
 }
 .strikes {
   position: fixed;
@@ -280,57 +286,64 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4vw;
-  background: rgba(0, 0, 0, 0.55);
+  gap: 1.6vw;
   z-index: 50;
-  animation: strike-flash 1500ms ease forwards;
   pointer-events: none;
+  background: radial-gradient(ellipse, #01051b55, transparent 76%);
+  animation: strike-flash 1620ms linear forwards;
 }
-
 .strikes .x {
-  font-family: "Impact", "Arial Black", sans-serif;
-  font-size: 38vh;
-  color: var(--x-red);
-  text-shadow:
-    0 0 4vh #ff5050,
-    0 0 8vh #ff0000,
-    0 6px 0 #5a0000;
-  animation: x-pop 600ms ease;
+  width: min(26vw, 46vh);
+  height: auto;
+  filter: drop-shadow(0 1vh 0.6vh #000b);
+  animation: x-hit 245ms cubic-bezier(0.16, 0.78, 0.2, 1) both;
 }
-
-.strikes .x:nth-child(2) {
-  animation-delay: 80ms;
+.strikes .x[hidden],
+.strikes[hidden] {
+  display: none !important;
 }
-.strikes .x:nth-child(3) {
-  animation-delay: 160ms;
-}
-
-@keyframes x-pop {
-  0% {
-    transform: scale(0.2);
-    opacity: 0;
+@keyframes x-hit {
+  from {
+    transform: scale(1.32);
   }
-  60% {
-    transform: scale(1.2);
-    opacity: 1;
+  58% {
+    transform: scale(0.96);
   }
-  100% {
+  to {
     transform: scale(1);
-    opacity: 1;
   }
 }
-
 @keyframes strike-flash {
   0%,
-  70% {
+  86% {
     opacity: 1;
   }
   100% {
     opacity: 0;
   }
 }
-
-/* --- Brand badge --- */
+.tally {
+  display: flex;
+  gap: 0.35vw;
+  position: absolute;
+  top: calc(100% + 1.3vh);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5vh 0.4vw;
+  background: #03071deb;
+  border-radius: 0.6vh;
+}
+.tally svg {
+  width: 3.6vw;
+  height: auto;
+}
+.tally .unused {
+  border: 0.17vw solid #566589;
+  border-radius: 0.2vw;
+}
+body[data-motion="off"] .outgoing-tile {
+  display: none;
+}
 .brand {
   position: absolute;
   bottom: 2vh;
@@ -886,4 +899,8 @@ summary {
 #publicCode {
   font-size: 6vh;
   letter-spacing: 0.16em;
+}
+
+.stage:has(#strikes:not([hidden])) .tally {
+  visibility: hidden;
 }

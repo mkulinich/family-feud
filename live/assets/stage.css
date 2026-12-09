@@ -239,7 +239,7 @@ body[data-look="armed"] #lights .beam {
 .lit[data-motion="soft"] :is(.board-frame, .frame, .invitation)::after {
   animation-duration: 16s;
 }
-.lit .slot.revealed:after {
+.lit .slot.revealed.turning:after {
   content: "";
   pointer-events: none;
   position: absolute;
@@ -251,7 +251,7 @@ body[data-look="armed"] #lights .beam {
     transparent 70%
   );
   transform: translateX(-110%);
-  animation: glint 0.68s 0.18s ease-out;
+  animation: glint 0.55s 0.26s ease-out;
 }
 @keyframes glint {
   to {
