@@ -192,6 +192,20 @@ function choose() {
 function sound() {
   return (
     panel(
+      "Stage lighting · All displays",
+      row(
+        ...["full", "soft", "off"].map((v, i) =>
+          b(
+            "motion",
+            ["Show", "Gentle", "Still"][i],
+            v,
+            (s.motion || "full") === v ? "on" : "",
+          ),
+        ),
+      ) +
+        "<p>Show follows the game with moving spotlights and gold celebrations. Gentle slows the lights. Still holds the stage steady. Each screen also respects its reduced motion setting.</p>",
+    ) +
+    (panel(
       "Audio on the TV",
       "<h2>Show music</h2>" +
         row(
@@ -212,14 +226,14 @@ function sound() {
         b("mute", s.muted ? "Unmute TV" : "Mute TV") +
         "<p>To use a licensed theme, select the file on the TV before joining.</p>",
     ) +
-    panel(
-      "Audience instructions",
-      row(
-        ...["The game", "Face-off", "Strikes", "Winning"].map((x, i) =>
-          b("rules", x, i, s.rules === i ? "on" : ""),
-        ),
-      ) + b("rules", "Return to board", -1, "wide gold"),
-    )
+      panel(
+        "Audience instructions",
+        row(
+          ...["The game", "Face-off", "Strikes", "Winning"].map((x, i) =>
+            b("rules", x, i, s.rules === i ? "on" : ""),
+          ),
+        ) + b("rules", "Return to board", -1, "wide gold"),
+      ))
   );
 }
 function setup() {
@@ -609,7 +623,7 @@ document.addEventListener("click", (e) => {
   if (t === "award" && !confirm("Award this bank now?")) return;
   if (t === "save") v = draft;
   else if (t === "import") v = $("csv").value;
-  else if (t !== "music") v = +v;
+  else if (t !== "music" && t !== "motion") v = +v;
   if (t === "undo" || t === "fast") draft = null;
   if (send(t, v) && ["reset", "import", "starter"].includes(t)) {
     next = undefined;

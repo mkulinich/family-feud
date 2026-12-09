@@ -1,5 +1,7 @@
 # Run the show
 
+For the native iPad console, see the [TestFlight host guide](../iPad/README.md). The steps below use the Safari controls. Start the game in the app or browser you plan to host from.
+
 1. On iPad, open [Feud Host](https://kulinich.tech/familyfeud/host/) in Safari. For an app icon, use Share → Add to Home Screen, then launch it **before** creating a room. Tap **Create a game**.
 2. Connect a computer to the TV by HDMI. Open the [TV board](https://kulinich.tech/familyfeud/), enter the iPad’s room code and click **Open board with sound**. Press **F** for full screen. Send the computer’s audio to the TV or PA. Keep the board focused. The iPad stays private.
 3. In **Game setup**, name the teams and save. The 20 starter questions have illustrative scores. Export the CSV as a template or paste a replacement. Importing replaces the deck and restarts scoring. Reserve the final five questions for Fast Money. Decks shorter than five use the starter finale.
@@ -18,6 +20,12 @@
 6. Each accepted response is one base point. The eight largest groups make the board, with earlier submissions winning ties. Exclusions and combinations recalculate the ranking. Empty questions are skipped. For example, 12 “car” and 5 “automobile” votes become 17 points after merging, or 34 in a double round. Choose 1× on the host to keep raw scores.
 7. Tap **Save and play first board** or **Save boards for later**. The audience screen clears. Read the prompt, arm the buzzers and run the usual face-off. Unplayed audience questions come first in the next-question selector. Phones can remain open for the next survey. The original Fast Money set stays in place.
 8. Saving or discarding clears individual submissions from the active ballot table. Saved ranked questions stay in the room deck. Export the deck before replacing it. CSV exports contain question, answer and points only, so reimported questions follow the normal deck rules.
+
+## Animate the stage
+
+Refresh all three displays after upgrading. Under **Music & rules** in Safari or **Stage & sound** in the app, choose **Show** for sweeping spotlights, floor reflections and win celebrations, **Gentle** for slower movement, or **Still** for a steady set. The room remembers the choice. Each screen can independently request reduced motion through its operating system. The lights render locally without a video download.
+
+[Watch a silent three-screen rehearsal](previews/stage.mp4). The main TV is above the two team monitors. Run `npm run lighting` against the local server to check motion, reduced motion, buzzer and reveal cues.
 
 ## Connect the two team monitors
 

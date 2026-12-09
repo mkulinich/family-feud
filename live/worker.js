@@ -233,6 +233,7 @@ export class Room extends DurableObject {
       return this.push(ws, {
         s: {
           name: g.names[i],
+          motion: g.motion,
           score: g.scores[i],
           phase: g.phase,
           n: g.n,
@@ -390,7 +391,10 @@ export class Room extends DurableObject {
         throw Error("Board changed. Check the current play.");
       }
       if (cmd.type?.startsWith("poll")) return this.survey(d, cmd);
-      if (d.poll?.display && !["mute", "music", "volume"].includes(cmd.type))
+      if (
+        d.poll?.display &&
+        !["mute", "music", "volume", "motion"].includes(cmd.type)
+      )
         throw Error("Hide the audience screen before continuing the game.");
       let cue = "";
       if (cmd.type === "undo") {

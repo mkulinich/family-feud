@@ -71,6 +71,7 @@ export function initial(deck = starter) {
     volume: 65,
     muted: false,
     music: "auto",
+    motion: "full",
     used: [],
   };
 }
@@ -122,6 +123,7 @@ export function fastPublic(f) {
 export function audience(s) {
   const {
     names,
+    motion,
     scores,
     phase,
     n,
@@ -139,6 +141,7 @@ export function audience(s) {
   const q = s.deck[s.i];
   return {
     names,
+    motion,
     scores,
     phase,
     n,
@@ -175,6 +178,10 @@ export function act(s, { type: t, v }, now = Date.now()) {
     case "mute":
       s.muted = !s.muted;
       break;
+    case "motion":
+      check(["full", "soft", "off"].includes(v));
+      s.motion = v;
+      break;
     case "music":
       check(["auto", "theme", "off"].includes(v));
       s.music = v;
@@ -188,8 +195,8 @@ export function act(s, { type: t, v }, now = Date.now()) {
     case "starter": {
       const deck =
         t === "import" ? importDeck(v) : t === "starter" ? starter : s.deck;
-      const { names, volume, muted } = s;
-      Object.assign(s, initial(deck), { names, volume, muted });
+      const { names, volume, muted, motion } = s;
+      Object.assign(s, initial(deck), { names, volume, muted, motion });
       break;
     }
     case "start":

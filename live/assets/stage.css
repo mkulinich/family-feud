@@ -1,0 +1,160 @@
+#lights {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lit .stage,
+.lit .audio-gate,
+.lit #money,
+.lit #survey,
+.lit .instructions,
+.lit #screen {
+  background: transparent;
+}
+.lit:has(:is(#audio-gate, #instructions, #money, #survey):not([hidden])) .stage,
+.lit:has(#survey:not([hidden])) :is(#money, #instructions),
+.lit:has(#instructions:not([hidden])) #money {
+  visibility: hidden;
+}
+.lit .stage:before,
+.lit .audio-gate:before {
+  display: none;
+}
+.lit .play-area,
+.lit .brand,
+.lit #join {
+  position: relative;
+}
+.lit .brand {
+  position: absolute;
+  bottom: 1.45vh;
+  padding: 0.45vh 2vw;
+  border-radius: 2vh;
+  background: #050b25db;
+  text-shadow: 0 2px 5px black;
+  letter-spacing: 0.13em;
+}
+.lit .invitation {
+  background: linear-gradient(95deg, #040c26ed, #091d51c2);
+  text-shadow: 0 2px 12px #02051c;
+}
+.lit #money {
+  background: #03082367;
+  text-shadow: 0 3px 12px #000;
+}
+.lit .board-frame {
+  background: radial-gradient(
+      ellipse at 50% 40%,
+      #142e6b,
+      #060c27 57%,
+      #010518 85%
+    )
+    padding-box;
+}
+.lit .frame {
+  position: relative;
+  background: radial-gradient(
+    ellipse,
+    #04071980 0%,
+    #04071942 39%,
+    transparent 74%
+  );
+}
+.lit #screen #turn:not(:empty) {
+  text-shadow:
+    0 0.3vh 1vh #020618,
+    0 0 2vh #020618;
+}
+.lit.active #screen #turn {
+  text-shadow: none;
+}
+.lit #screen #round,
+.lit #screen #name {
+  text-shadow:
+    0 0.35vh 0.4vh #050819,
+    0 0 2vh #030513;
+}
+.lit .board-frame::after,
+.lit .frame::after,
+.lit .invitation::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -1.55vh;
+  border-radius: inherit;
+  padding: 1.2vh;
+  background: conic-gradient(
+    from var(--chase),
+    transparent 0deg,
+    #fff3a877 23deg,
+    #fffce3 30deg,
+    transparent 33deg,
+    transparent 180deg,
+    #fff3a877 203deg,
+    #fffce3 210deg,
+    transparent 213deg
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: chase 13s linear infinite;
+}
+.lit .invitation {
+  position: relative;
+}
+.lit .frame::after,
+.lit .invitation::after {
+  inset: -1.6vh;
+  padding: 1.45vh;
+}
+@property --chase {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes chase {
+  to {
+    --chase: 360deg;
+  }
+}
+.lit[data-look="armed"] :is(.board-frame, .frame)::after {
+  animation-duration: 5s;
+}
+.lit[data-look="final"] :is(.board-frame, .frame)::after {
+  animation-duration: 4s;
+}
+.lit .slot.revealed:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    #fff9 50%,
+    transparent 70%
+  );
+  transform: translateX(-110%);
+  animation: glint 0.68s 0.18s ease-out;
+}
+@keyframes glint {
+  to {
+    transform: translateX(110%);
+  }
+}
+.lit[data-motion="soft"] :is(.board-frame, .frame, .invitation)::after {
+  animation-duration: 38s;
+}
+.lit[data-motion="off"] *,
+.lit[data-motion="off"] *::before,
+.lit[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.lit[data-motion="off"] :is(.board-frame, .frame, .invitation)::after,
+.lit[data-motion="off"] .confetti {
+  display: none;
+}

@@ -1,3 +1,4 @@
+import { lighting, moving } from "./stage.js";
 import { surveyTV, totals } from "./audience-tv.js";
 import { $, esc, connect, send, awake, seconds, notice } from "./link.js";
 import { enable, music, cue } from "./sound.js";
@@ -76,6 +77,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 function party() {
+  if (!moving()) return;
   for (let i = 0; i < 95; i++) {
     const b = document.createElement("i");
     b.className = "confetti";
@@ -139,6 +141,7 @@ function clock() {
 setInterval(clock, 120);
 function render({ s, cue: c, survey }) {
   surveyTV(survey);
+  lighting({ ...s, phase: survey?.display ? "survey" : s.phase }, c);
   s.survey = survey;
   const old = state;
   state = s;

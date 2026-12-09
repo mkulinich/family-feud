@@ -1,3 +1,4 @@
+import { lighting, moving } from "../stage.js";
 import { $, connect, awake, notice } from "../link.js";
 const role = location.pathname.split("/")[2],
   blue = role === "blue",
@@ -23,20 +24,22 @@ function fit() {
         parseFloat(getComputedStyle(el).fontSize) * factor * 0.98 + "px";
   }
 }
-function render({ s }) {
+function render({ s, cue }) {
+  lighting({ ...s, phase: s.poll ? "survey" : s.phase }, cue);
   localStorage["feud-" + role] = id;
   $("join").hidden = true;
   $("screen").hidden = false;
   $("name").textContent = s.name;
   if ($("score").textContent !== String(s.score)) {
     $("score").textContent = s.score;
-    $("score").animate(
-      [
-        { transform: "scale(.88)", color: "#ffdb68" },
-        { transform: "scale(1)", color: "white" },
-      ],
-      { duration: 480 },
-    );
+    if (moving())
+      $("score").animate(
+        [
+          { transform: "scale(.88)", color: "#ffdb68" },
+          { transform: "scale(1)", color: "white" },
+        ],
+        { duration: 480 },
+      );
   }
   $("round").textContent = s.poll
     ? "Audience survey"
