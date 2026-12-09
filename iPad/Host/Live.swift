@@ -53,7 +53,6 @@ struct LiveShow: View {
   }
   var board: some View {
     let q = r.question
-    let can = ["face", "play", "steal", "won"].contains(r.phase)
     let sudden = r.game["sudden"].yes && r.phase != "won"
     return Panel(
       sudden
@@ -69,27 +68,7 @@ struct LiveShow: View {
           ? "Scores are locked. Reveal remaining answers for the audience."
           : "Select privately, then tap Reveal."
       ).foregroundStyle(.secondary).font(.subheadline)
-      ForEach(q["a"].list.indices, id: \.self) { i in
-        let a = q["a"][i]
-        let shown = r.game["shown"].list.contains { $0.int == i }
-        Button {
-          r.selected = i
-        } label: {
-          HStack {
-            Text(shown ? "✓" : String(i + 1)).foregroundStyle(Color.gold).frame(width: 25)
-            Text(a[0].text)
-            Spacer()
-            Text(String(a[1].int)).bold()
-          }.padding(13).background(
-            r.selected == i ? Color.steel : Color.ink, in: RoundedRectangle(cornerRadius: 10)
-          ).overlay(
-            RoundedRectangle(cornerRadius: 10).stroke(
-              r.selected == i ? Color.gold : .clear, lineWidth: 2))
-        }.buttonStyle(.plain).disabled(!can || shown || (sudden && i != 0)).opacity(
-          shown || (sudden && i != 0) ? 0.52 : 1
-        ).accessibilityLabel(
-          "Select " + a[0].text)
-      }
+      AnswerChoices()
     }
   }
   var controls: some View {
@@ -255,7 +234,40 @@ struct ChooseRound: View {
   }
 }
 
+private struct AnswerChoices: View {
+  @EnvironmentObject var r: Room
+  var picked: () -> Void = {}
+  var body: some View {
+    let q = r.question
+    let can = ["face", "play", "steal", "won"].contains(r.phase)
+    let sudden = r.game["sudden"].yes && r.phase != "won"
+    ForEach(q["a"].list.indices, id: \.self) { i in
+      let a = q["a"][i]
+      let shown = r.game["shown"].list.contains { $0.int == i }
+      Button {
+        r.selected = i
+        picked()
+      } label: {
+        HStack {
+          Text(shown ? "✓" : String(i + 1)).foregroundStyle(Color.gold).frame(width: 25)
+          Text(a[0].text)
+          Spacer()
+          Text(String(a[1].int)).bold()
+        }.padding(13).background(
+          r.selected == i ? Color.steel : Color.ink, in: RoundedRectangle(cornerRadius: 10)
+        ).overlay(
+          RoundedRectangle(cornerRadius: 10).stroke(
+            r.selected == i ? Color.gold : .clear, lineWidth: 2))
+      }.buttonStyle(.plain).disabled(!can || shown || (sudden && i != 0)).opacity(
+        shown || (sudden && i != 0) ? 0.52 : 1
+      ).accessibilityLabel(
+        "Select " + a[0].text)
+    }
+  }
+}
+
 struct HostPrompt: View {
+  @Environment(\.horizontalSizeClass) private var size
   let prompt: Value
   @State private var expanded = true
   @State private var showIntro = false
@@ -265,38 +277,46 @@ struct HostPrompt: View {
     let intro = prompt["intro"].text
     let line = prompt["line"].text
     let script = showIntro ? intro : line
-    VStack(alignment: .leading, spacing: 4) {
-      HStack {
-        Label("HOST PROMPT", systemImage: "mic.fill")
-          .font(.caption.bold()).tracking(1.4).foregroundStyle(Color.gold)
-        Spacer()
-        if expanded && intro != line {
-          Button(showIntro ? "Live cue" : "Round intro") { showIntro.toggle() }
-            .frame(minHeight: 44)
+    let layout =
+      size == .compact ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 20))
+    layout {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack {
+          Label("HOST PROMPT", systemImage: "mic.fill")
+            .font(.caption.bold()).tracking(1.4).foregroundStyle(Color.gold)
+          Spacer()
+          if expanded && intro != line {
+            Button(showIntro ? "Live cue" : "Round intro") { showIntro.toggle() }
+              .frame(minHeight: 44)
+          }
+          Button {
+            expanded.toggle()
+          } label: {
+            Image(systemName: expanded ? "chevron.down" : "chevron.up")
+              .frame(width: 44, height: 44)
+          }.accessibilityLabel(expanded ? "Hide host prompt" : "Show host prompt")
         }
-        Button {
-          expanded.toggle()
-        } label: {
-          Image(systemName: expanded ? "chevron.down" : "chevron.up")
-            .frame(width: 44, height: 44)
-        }.accessibilityLabel(expanded ? "Hide host prompt" : "Show host prompt")
-      }
-      if expanded {
-        let parts = script.split(separator: "\n", maxSplits: 1)
-        let question =
-          parts.count > 1 ? Text(verbatim: "\n" + parts[1]).bold().foregroundColor(.gold) : Text("")
-        ScrollView {
-          (Text(verbatim: String(parts.first ?? "")) + question).font(.title3.weight(.semibold))
-            .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("hostPrompt")
-            .onGeometryChange(for: CGFloat.self) {
-              $0.size.height
-            } action: {
-              scriptHeight = $0
-            }
-        }.id(script).frame(height: min(170, ceil(scriptHeight))).padding(.bottom, 12)
-      }
+        if expanded {
+          let parts = script.split(separator: "\n", maxSplits: 1)
+          let question =
+            parts.count > 1
+            ? Text(verbatim: "\n" + parts[1]).bold().foregroundColor(.gold) : Text("")
+          ScrollView {
+            (Text(verbatim: String(parts.first ?? "")) + question).font(.title3.weight(.semibold))
+              .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .accessibilityIdentifier("hostPrompt")
+              .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+              } action: {
+                scriptHeight = $0
+              }
+          }.id(script).frame(height: min(170, ceil(scriptHeight))).padding(.bottom, 12)
+        }
+      }.frame(maxWidth: .infinity)
+      PromptStep(reviewing: $showIntro)
+        .frame(maxWidth: size == .compact ? .infinity : 280)
+        .padding(.vertical, 10)
     }
     .padding(.horizontal, 24)
     .background(Color.panel)
@@ -304,5 +324,145 @@ struct HostPrompt: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("promptPanel")
     .onChange(of: line) { _, _ in showIntro = false }
+  }
+}
+
+private struct PromptStep: View {
+  @EnvironmentObject var r: Room
+  @Binding var reviewing: Bool
+  @State private var choosing = false
+  @State private var cooling = false
+
+  // Only deterministic steps run immediately. A missed answer, a team
+  // decision or the end of the game always needs an explicit choice.
+  private enum Step: Equatable {
+    case liveCue
+    case send(String, String, Int)
+    case choose(String)
+    var title: String {
+      switch self {
+      case .liveCue: return "Return to live cue"
+      case .send(let title, _, _), .choose(let title): return title
+      }
+    }
+  }
+
+  private var step: Step {
+    if reviewing { return .liveCue }
+    if r.game["rules"].int >= 0 { return .send("Return TV to board", "rules", -1) }
+    if let i = r.selected {
+      return .send("Reveal " + r.question["a"][i][0].text, "reveal", i)
+    }
+    let who = r.team(r.game["side"].int)
+    switch r.phase {
+    case "ready":
+      return r.game["visible"].yes
+        ? .send("Arm buzzers", "arm", 0)
+        : .send("Show question on TV", "question", 0)
+    case "armed": return .choose("Wait for buzz or pick team")
+    case "choice": return .choose("Choose play or pass")
+    case "steal": return .choose("Judge " + who + "’s steal")
+    case "won":
+      if r.game["shown"].list.count < r.question["a"].list.count {
+        return .send("Reveal remaining answers", "rest", 0)
+      }
+      return .choose("Next round or finish")
+    default: return .choose("Judge " + who + "’s answer")
+    }
+  }
+
+  var body: some View {
+    let current = step
+    let revision = r.revision
+    Button {
+      guard r.live, !r.busy, revision == r.revision, current == step,
+        !cooling
+      else { return }
+      // Don't let a second tap trigger the next command after a quick reply.
+      cooling = true
+      Task {
+        try? await Task.sleep(for: .milliseconds(450))
+        cooling = false
+      }
+      switch current {
+      case .liveCue: reviewing = false
+      case .send(_, let command, let value): r.send(command, value)
+      case .choose: choosing = true
+      }
+    } label: {
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text("NEXT STEP").font(.caption.bold()).tracking(1.4)
+          Text(current.title).font(.title3.bold()).multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: 0)
+        Image(systemName: "arrow.right.circle.fill").font(.title)
+      }.padding(16).foregroundStyle(Color.ink)
+        .background(
+          LinearGradient(
+            colors: [.yellow.opacity(0.95), .gold], startPoint: .top, endPoint: .bottom),
+          in: RoundedRectangle(cornerRadius: 14))
+    }.buttonStyle(.plain)
+      .accessibilityLabel("Next step, " + current.title)
+      .accessibilityIdentifier("promptNext")
+      .disabled(!r.live || r.busy || cooling)
+      .opacity(r.live && !r.busy && !cooling ? 1 : 0.5)
+      .onChange(of: r.revision) { _, _ in choosing = false }
+      .onChange(of: r.live) { _, _ in choosing = false }
+      .sheet(isPresented: $choosing) {
+        NavigationStack {
+          ScrollView {
+            VStack(spacing: 14) { choices }
+              .padding(22).disabled(!r.live || r.busy)
+              .accessibilityElement(children: .contain).accessibilityIdentifier("stepChoices")
+          }
+          .navigationTitle(current.title).navigationBarTitleDisplayMode(.inline)
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button("Cancel") { choosing = false }
+            }
+          }
+        }.preferredColorScheme(.dark)
+      }
+  }
+
+  @ViewBuilder private var choices: some View {
+    let side = r.game["side"].int
+    let who = r.team(side)
+    let other = r.team(1 - side)
+    switch r.phase {
+    case "armed":
+      Text(
+        "Buzzers are live. If a player buzzes in, this closes automatically. You can also choose who was first."
+      )
+      ForEach(0..<2, id: \.self) { i in
+        Action(r.team(i), .team(i)) { r.send("hit", i) }
+      }
+    case "choice":
+      Text(who + " has control.")
+      Action("Play · " + who, .gold) { r.send("play", side) }
+      Action("Pass to " + other) { r.send("play", 1 - side) }
+    case "won": ChooseRound()
+    case "face", "play", "steal":
+      Text(r.question["q"].text).font(.title2.bold())
+      Text("Pick an answer privately. Tap Reveal in the host prompt to put it on TV.")
+      AnswerChoices { choosing = false }
+      Divider()
+      if r.phase == "face" {
+        Action("Face-off miss", .team(0)) { r.send("miss") }
+        if !r.game["sudden"].yes {
+          Action("Strike 1 · " + who + " plays", .team(0)) { r.send("firstStrike") }
+        }
+      } else if r.phase == "steal" {
+        Action("Miss · " + other + " keeps the bank", .team(0)) { r.send("miss") }
+      } else {
+        let n = r.game["strikes"].int + 1
+        Action("Strike \(n)" + (n == 3 ? " · " + other + " can steal" : ""), .team(0)) {
+          r.send("miss")
+        }
+      }
+    default: EmptyView()
+    }
   }
 }

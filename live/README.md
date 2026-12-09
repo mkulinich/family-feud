@@ -10,6 +10,10 @@ For the native iPad console, see the [TestFlight host guide](../iPad/README.md).
 6. The third strike switches to a steal. A correct steal adds its value to the bank. A miss gives the defending team the bank. Reveal remaining answers after scoring without changing the total. Use **Undo** or the overrides for corrections. The default multipliers are 1, 2, then 3. The host decides when to crown the winner. For a tie, choose an unused question and **Sudden death**. Only the top answer wins.
 7. In Fast Money, read the five prompts. The clocks are 20 and 25 seconds. Write down answers while hosting or enter them afterward. Exact matches fill scores. For synonyms, use the survey list or adjust points. Save before revealing answers and points one tap at a time. Hide the board before bringing in player two. Use the duplicate sound to request a replacement. The combined goal is 200.
 
+## Follow the host prompt
+
+The gold **Next step** button stays beside the host prompt, even when the script is collapsed. It names the action before you tap. Show the question, arm the buzzers, then wait for a buzz or pick the team manually. When judging, select the matching answer privately and tap **Reveal** in the prompt. A miss or strike always requires a separate choice. After the round, reveal any remaining answers, then choose the next question, Fast Money or the champions. The original controls remain available if you want to skip a step.
+
 ## Three strikes on TV
 
 Select a listed answer, then tap the gold **Reveal** button. Selecting an answer locks all miss and strike buttons. Tap **Clear selection** to call a miss instead. Use **Undo** to reverse a mistaken call. In Sudden Death, only the top answer can be revealed until the round ends.

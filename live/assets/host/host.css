@@ -461,3 +461,83 @@ html {
 .strike-meter .lit {
   border-color: #ff4652;
 }
+#script:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(31vw, 300px);
+  align-items: center;
+  gap: 20px;
+}
+#script #prompt-next {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  column-gap: 12px;
+  padding: 13px 17px;
+  min-height: 78px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#prompt-next span {
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  font-weight: 850;
+}
+#prompt-next strong {
+  font-size: 20px;
+  margin-top: 4px;
+}
+#prompt-next b {
+  grid-column: 2;
+  grid-row: 1/3;
+  font-size: 27px;
+}
+#step-dialog {
+  width: min(510px, 92vw);
+  max-height: 86dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#step-cancel {
+  float: right;
+  margin: 0 0 8px 12px;
+}
+#step-title {
+  margin-top: 6px;
+}
+#step-options {
+  clear: both;
+  display: grid;
+  gap: 9px;
+}
+#step-options button {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#step-options select {
+  width: 100%;
+}
+@media (max-width: 680px) {
+  #script:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #script #prompt-next {
+    min-height: 60px;
+    padding: 8px 14px;
+  }
+  #prompt-next strong {
+    font-size: 17px;
+  }
+  #spoken {
+    max-height: 18dvh;
+  }
+}
+
+#script .row button {
+  flex: 0 0 auto;
+}
+#script .row small {
+  flex: 1 1 auto;
+}

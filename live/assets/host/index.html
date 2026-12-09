@@ -45,17 +45,29 @@
         </nav>
         <div id="body"></div>
         <aside id="script" hidden>
-          <div class="row">
-            <small>HOST PROMPT</small>
-            <button type="button" id="intro-toggle" hidden>Round intro</button>
-            <button type="button" id="script-toggle" aria-controls="spoken">
-              Hide
-            </button>
+          <div class="script-copy">
+            <div class="row">
+              <small>HOST PROMPT</small>
+              <button type="button" id="intro-toggle" hidden>
+                Round intro
+              </button>
+              <button type="button" id="script-toggle" aria-controls="spoken">
+                Hide
+              </button>
+            </div>
+            <div id="spoken" aria-live="polite"></div>
           </div>
-          <div id="spoken" aria-live="polite"></div>
+          <button type="button" id="prompt-next" class="gold">
+            <span>NEXT STEP</span><strong></strong><b aria-hidden="true">→</b>
+          </button>
         </aside>
       </fieldset>
       <div id="notice" role="status"></div>
+      <dialog id="step-dialog" aria-labelledby="step-title">
+        <button type="button" id="step-cancel">Cancel</button>
+        <h2 id="step-title"></h2>
+        <div id="step-options"></div>
+      </dialog>
       <dialog id="pair">
         <small>CONNECT THE TV</small>
         <h2>Open kulinich.tech/familyfeud</h2>

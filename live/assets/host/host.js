@@ -81,6 +81,7 @@ function start(code, fresh = false) {
     id,
     "host",
     (m) => {
+      $("step-dialog").close();
       const prev = s;
       s = m.s;
       if (prev?.hostPrompt?.line !== s.hostPrompt?.line) showIntro = false;
@@ -115,6 +116,8 @@ function start(code, fresh = false) {
     },
     (msg) => {
       live = msg === "Live";
+      if (!live) $("step-dialog").close();
+      $("prompt-next").disabled = !live || cooling;
       $("status").textContent = msg;
       $("status").className = live ? "" : "bad";
     },
@@ -592,10 +595,126 @@ function fast() {
     "</div></div>"
   );
 }
+// The prompt can perform a single unambiguous action. Decisions reuse
+// the live controls, so overrides, answer locks and scoring stay identical.
+function promptStep() {
+  if (showIntro)
+    return [
+      "Return to live cue",
+      () => {
+        $("intro-toggle").click();
+      },
+    ];
+  const direct = (label, action) => [
+    label,
+    () => document.querySelector('#body [data-act="' + action + '"]').click(),
+  ];
+  if (s.rules >= 0) return direct("Return TV to board", "rules");
+  if (selected >= 0)
+    return direct("Reveal " + s.deck[s.i].a[selected][0], "reveal");
+  const who = s.names[s.side];
+  switch (s.phase) {
+    case "ready":
+      return s.visible
+        ? direct("Arm buzzers", "arm")
+        : direct("Show question on TV", "question");
+    case "armed":
+      return [
+        "Wait for buzz or pick team",
+        () =>
+          choices(
+            "[data-act=hit]",
+            "Buzzers are live. A buzz closes this window automatically.",
+          ),
+      ];
+    case "choice":
+      return [
+        "Choose play or pass",
+        () =>
+          choices(
+            ".controls section:first-child [data-act=play]",
+            who + " has control.",
+          ),
+      ];
+    case "won":
+      if (s.shown.length < s.deck[s.i].a.length)
+        return direct("Reveal remaining answers", "rest");
+      return [
+        "Next round or finish",
+        () =>
+          choices(
+            "[data-act=start],[data-act=sudden],[data-act=finish],[data-act=fast]",
+          ),
+      ];
+    default:
+      return [
+        "Judge " + who + (s.phase === "steal" ? "’s steal" : "’s answer"),
+        () =>
+          choices(
+            ".answer,[data-act=firstStrike],[data-act=miss]",
+            s.deck[s.i].q +
+              " Pick privately, then tap Reveal in the host prompt.",
+          ),
+      ];
+  }
+}
+function choices(selector, hint) {
+  const dialog = $("step-dialog"),
+    options = $("step-options");
+  $("step-title").textContent = promptStep()[0];
+  options.replaceChildren();
+  if (hint) {
+    const p = document.createElement("p");
+    p.textContent = hint;
+    options.append(p);
+  }
+  if (s.phase === "won") {
+    const original = $("next"),
+      label = document.createElement("label"),
+      select = original.cloneNode(true);
+    select.removeAttribute("id");
+    select.value = original.value;
+    select.onchange = () => {
+      original.value = select.value;
+      original.dispatchEvent(new Event("change", { bubbles: true }));
+      choices(selector, hint);
+    };
+    label.append("Next question", select);
+    options.append(label);
+  }
+  for (const source of $("body").querySelectorAll(selector)) {
+    const button = source.cloneNode(true);
+    button.removeAttribute("data-act");
+    button.onclick = () => {
+      if (!live || !source.isConnected || $("console").disabled) return;
+      dialog.close();
+      source.click();
+    };
+    options.append(button);
+  }
+  if (!dialog.open) dialog.showModal();
+}
+$("step-cancel").onclick = () => $("step-dialog").close();
+$("step-dialog").onclose = () => {
+  if (!$("step-dialog").open) $("step-options").replaceChildren();
+};
+let cooling = false;
+$("prompt-next").onclick = () => {
+  if (!live || $("console").disabled || cooling) return;
+  // A rapid second tap must never run the newly displayed action.
+  cooling = true;
+  $("prompt-next").disabled = true;
+  setTimeout(() => {
+    cooling = false;
+    $("prompt-next").disabled = !live;
+  }, 450);
+  promptStep()[1]();
+};
 function drawPrompt() {
   const prompt = s.hostPrompt;
   $("script").hidden = tab !== "show" || surveyScreen || !prompt;
   if ($("script").hidden) return;
+  $("prompt-next").querySelector("strong").textContent = promptStep()[0];
   $("intro-toggle").hidden = !expanded || prompt.line === prompt.intro;
   $("intro-toggle").textContent = showIntro ? "Live cue" : "Round intro";
   $("script-toggle").textContent = expanded ? "Hide" : "Show";

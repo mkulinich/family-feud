@@ -10,6 +10,62 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(done.waitForNonExistence(timeout: 10))
   }
 
+  func testPromptNextStep() {
+    continueAfterFailure = false
+    let a = XCUIApplication()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    a.launch()
+    func tap(_ label: String) {
+      let b = a.buttons[label].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 12), label)
+      b.tap()
+    }
+    func choose(_ label: String) {
+      let b = a.otherElements["stepChoices"].buttons[label].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 12), label)
+      b.tap()
+    }
+    func step(_ title: String, double: Bool = false) {
+      let b = a.buttons["promptNext"]
+      expectation(
+        for: NSPredicate(format: "label == %@ AND enabled == YES", "Next step, " + title),
+        evaluatedWith: b)
+      waitForExpectations(timeout: 12)
+      XCTAssertTrue(b.isHittable, title)
+      if double { b.doubleTap() } else { b.tap() }
+    }
+    tap("Create a game")
+    closePairing(a)
+    tap("Start round 1")
+    XCTAssertTrue(a.buttons["promptNext"].waitForExistence(timeout: 12))
+    let shot = XCTAttachment(screenshot: a.otherElements["promptPanel"].firstMatch.screenshot())
+    shot.name = "Next step in host prompt"
+    shot.lifetime = .keepAlways
+    add(shot)
+    step("Show question on TV", double: true)
+    step("Arm buzzers")
+    step("Wait for buzz or pick team")
+    choose("Red")
+    step("Judge Red’s answer")
+    choose("Select Refrigerator")
+    step("Reveal Refrigerator", double: true)
+    step("Choose play or pass")
+    choose("Pass to Blue")
+    step("Judge Blue’s answer")
+    choose("Strike 1")
+    step("Judge Blue’s answer")
+    choose("Strike 2")
+    step("Judge Blue’s answer")
+    choose("Strike 3 · Red can steal")
+    step("Judge Red’s steal")
+    choose("Select Stove")
+    step("Reveal Stove")
+    step("Reveal remaining answers")
+    step("Next round or finish")
+    choose("Start round 2")
+    XCTAssertTrue(a.buttons["Arm buzzers"].waitForExistence(timeout: 12))
+  }
+
   func testCorrectRevealsReachTV() {
     continueAfterFailure = false
     let a = XCUIApplication()

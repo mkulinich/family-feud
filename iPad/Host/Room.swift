@@ -49,7 +49,8 @@ enum Page: String, CaseIterable {
   @Published var points = Array(repeating: 0, count: 5)
   private var socket: URLSessionWebSocketTask?, runner: Task<Void, Never>?,
     heartbeat: Task<Void, Never>?
-  private var revision = 0, arm = 0, offset: Double = 0, lastReply = Date()
+  private(set) var revision = 0
+  private var arm = 0, offset: Double = 0, lastReply = Date()
   var phase: String { game["phase"].text }
   var question: Value { game["deck"][game["i"].int] }
   func team(_ i: Int) -> String { game["names"][i].text }

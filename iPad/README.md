@@ -13,6 +13,8 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 
 ![Host prompt for a rehearsal with 12 votes and five answers](HostPrompt.png)
 
+The gold **Next step** button stays beside the host prompt, even when the script is collapsed. It names the action before you tap. Show the question, arm the buzzers, then wait for a buzz or pick the team manually. When judging, select the matching answer privately and tap **Reveal** in the prompt. A miss or strike always requires a separate choice. After the round, reveal any remaining answers, then choose the next question, Fast Money or the champions. The original controls remain available if you want to skip a step.
+
 Select an answer privately and tap the gold **Reveal** button. While an answer is selected, the iPad disables all miss and strike buttons. Tap **Clear selection** to call a miss instead. In Sudden Death, only the top answer can be revealed until the round ends.
 
 For a three-strike turn, tap **Play · [team]** before arming, or buzz in and tap **Strike 1 · [team] plays** to count the first miss. **Face-off miss** keeps standard face-off rules and does not add a strike. During play the red button counts up. At three strikes, the other team gets one guess. Reveal a correct answer to award the bank plus that answer, or tap **Miss** to give the original team the bank. [Watch the rehearsal and preview each sound](https://kulinich.tech/familyfeud/listen/). Choose **Automatic** in **Stage & sound** for the pop soundtrack. **Music off** keeps the effects. The TV loads the sounds when you join.
