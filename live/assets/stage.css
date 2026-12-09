@@ -282,6 +282,19 @@ body[data-look="armed"] #lights .beam {
     transparent
   );
 }
+.winner-measure {
+  position: fixed;
+  top: 0;
+  left: 7%;
+  width: 86%;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+  text-transform: uppercase;
+}
+.winner-measure span,
 #victory .champ span {
   display: inline-block;
   flex: none;
@@ -485,4 +498,10 @@ body.lit {
   display: block;
   color: #c2d9ff;
   font-size: 0.89em;
+}
+
+/* The decoded frame already contains the complete backdrop. Do not
+   raster a second 4K picture underneath it when the plate first appears. */
+.show-plate:has(video:not([hidden])) > :is(img, canvas) {
+  visibility: hidden;
 }

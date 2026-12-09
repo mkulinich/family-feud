@@ -4,6 +4,7 @@ import { lighting } from "./stage.js";
 import { surveyTV, totals } from "./audience-tv.js";
 import { $, esc, connect, send, awake, seconds, notice } from "./link.js";
 import { enable, music, cue } from "./sound.js";
+const rehearsal = new URLSearchParams(location.search).has("rehearse");
 let state,
   painted,
   locked = false,
@@ -24,6 +25,7 @@ function stopPreview() {
   old?.close();
 }
 function previewTitle() {
+  if (rehearsal) return;
   stopPreview();
   $("join-title").textContent = defaultTitle;
   const code = $("code").value.toUpperCase().replace(/\s/g, "");
@@ -279,7 +281,7 @@ function render({ s, cue: c, survey }) {
     clock();
     return;
   }
-  if (!old) localStorage.feudTV = id;
+  if (!old && !rehearsal) localStorage.feudTV = id;
   $("audio-gate").hidden = true;
   clearTimeout(pendingFinal);
   pendingFinal = undefined;
@@ -408,3 +410,6 @@ function paintBoard(s, c) {
     else timers.push(setTimeout(() => banner(message), 1640));
   }
 }
+
+if (rehearsal)
+  import("./rehearsal.js").then(({ setup }) => setup("tv", render, enable));

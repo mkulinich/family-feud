@@ -1,6 +1,35 @@
-# TV and score monitor playback
+# Synchronized venue rehearsal
 
-The deployed build is `9f1774a7-64c2-4627-87e4-bbf425fee81b`. The [venue instructions](README.md#built-in-tv-browsers-and-separate-displays) link to each screen's rehearsal. No venue TV or score monitors were connected during these tests.
+**Venue check passed on December 9, 2026.** The operator reported that playback looked smooth on all three physical displays in both synchronized rehearsals. This confirms the viewing experience on the tested setup. No panel measurements, device models, playback selections or photos were supplied. The check does not establish zero dropped frames or guarantee a particular refresh rate on other hardware.
+
+Build `77f34af3-e664-44f7-80da-bbc0ce119f3c` adds [a three-screen check](https://kulinich.tech/familyfeud/check). See the [pairing instructions](README.md#rehearse-the-three-screens-together). The check runs the actual board and score displays against a temporary sample game. Each device estimates its clock offset and schedules the same sequence locally. The results stay within the paired rehearsal. A disconnected screen cancels the sequence. The original game pairing remains saved.
+
+Winner names are sized during pairing, renaming and resize. The normal win entrance no longer reads text widths after opening the overlay. Video playback skips painting a duplicate full-screen background. In Automatic, a failed clip switches to browser animation on subsequent uses until reload or a settings change.
+
+## Deployed checks
+
+All pages ran on a single Apple M4. The board viewport was 3840 × 2160 and both monitor viewports were 1920 × 1080. Chrome layers used Chrome on all three pages. Mixed video used HD clips, Chrome on the board and red, and Playwright WebKit on blue. Each pass included a reveal, both three-strike sequences, both steal outcomes, a simultaneous Fast Money win and the championship.
+
+The table shows the largest browser callback interval across the three pages during each cue window, rounded to milliseconds. Scheduling is the largest delay starting a cue against the local schedule. These figures cannot establish panel refresh, physical synchronization or the latency of live host commands. [Per-screen results](test/synchronized-rehearsals.csv) also contain available video statistics.
+
+| Setup and pass  | Reveal | Strikes |  Wins | Cue scheduling |
+| --------------- | -----: | ------: | ----: | -------------: |
+| Chrome layers 1 |  17 ms |   17 ms | 17 ms |           2 ms |
+| Chrome layers 2 |  17 ms |   17 ms | 17 ms |           2 ms |
+| Mixed video 1   |  18 ms |   58 ms | 65 ms |           2 ms |
+| Mixed video 2   |  33 ms |   70 ms | 85 ms |          25 ms |
+
+The separate [62-scene Chrome trace](test/venue-full-show.csv) measured compositor draws during two full-game replays with browser animation on all three pages. There were 48 intervals over 25 ms, including 1 in turn windows, 12 in strike windows and 12 in win windows. The longest interval was 38.41 ms. The preceding build recorded 25 such intervals in the same two-pass test. Counts vary with machine load. A callback interval and a compositor draw interval measure different stages of playback.
+
+Run `BASE=https://kulinich.tech/familyfeud/ RUNS=2 node test/venue.js` from `live`. Add `MIXED=1 VIDEO=hd SCORE_VIDEO=1` for the mixed pass. The test checks that no live game socket opens, each screen sees the Fast Money celebration and all three receive results. It also checks cancellation from a monitor, disconnection and preservation of saved game codes. Run `node test/cue-start.js` for winner sizing and failed-clip behavior, with optional `WEBKIT=1`.
+
+The mixed video pass still showed callback gaps up to 85 ms on WebKit. The blue monitor switched to browser animation twice on its second pass. Both all-Chrome passes recorded 17 ms peak callback intervals on all three pages in the measured cue windows. These lab results are distinct from the venue observation above.
+
+---
+
+# Earlier TV and score monitor playback tests
+
+The earlier build was `9f1774a7-64c2-4627-87e4-bbf425fee81b`. The [venue instructions](README.md#built-in-tv-browsers-and-separate-displays) link to each screen's rehearsal. No venue TV or score monitors were connected during these tests.
 
 ## Standard game on all three screens
 

@@ -15,6 +15,10 @@ const selector = document.querySelector("#effects");
 const status = document.querySelector("#effects-status");
 const keys = ["strike1", "strike2", "strike3", "win", "failed", "final"];
 const clips = new Map();
+// A TV that failed to start a particular clip should not repeat the same
+// visible stall on every strike. Manual selections can still retry it.
+const failedAutoClips = new Set();
+let automatic = false;
 let downloads,
   active,
   generation = 0,
@@ -31,7 +35,8 @@ function report(message) {
 }
 function readiness() {
   const ready = [...clips.values()].filter(
-    (v) => v.readyState >= 2 && !v.error,
+    (v) =>
+      v.readyState >= 2 && !v.error && !failedAutoClips.has(v.dataset.clip),
   ).length;
   return (
     description +
@@ -121,6 +126,8 @@ export function setupPlayback(plates) {
   async function configure(mode) {
     const id = ++generation;
     active?.fail();
+    failedAutoClips.clear();
+    automatic = mode === "auto";
     release();
     description = "Browser layers";
     if (mode === "layers" || (mode === "auto" && !tv))
@@ -162,7 +169,7 @@ export function stopPlayback() {
 // strike must never replace a newer win, undo or reduced-motion setting.
 export function playEffect(root, key, elapsed, duration, recover) {
   const v = clips.get(key);
-  if (!v || v.readyState < 2 || v.error) {
+  if (!v || v.readyState < 2 || v.error || failedAutoClips.has(key)) {
     document.dispatchEvent(
       new CustomEvent("feud-playback", {
         detail: { key, height: 0, total: 0, dropped: null },
@@ -191,9 +198,12 @@ export function playEffect(root, key, elapsed, duration, recover) {
   // can span multiple submitted frames, so label this as a sample gap.
   let callback,
     lastTime,
+    firstFrame = 0,
     peak = 0;
   function sample(_, frame) {
     if (active?.stop !== stop || !measuring) return;
+    if (lastTime === undefined)
+      firstFrame = Math.max(0, Math.round(performance.now() - start));
     if (lastTime !== undefined)
       peak = Math.max(peak, (frame.mediaTime - lastTime) * 1000);
     lastTime = frame.mediaTime;
@@ -229,6 +239,7 @@ export function playEffect(root, key, elapsed, duration, recover) {
           height: v.videoHeight,
           total,
           dropped,
+          firstFrame,
           sampleGap: Math.round(peak),
         },
       }),
@@ -240,6 +251,7 @@ export function playEffect(root, key, elapsed, duration, recover) {
   }
   function fail() {
     if (active?.stop !== stop) return;
+    if (automatic) failedAutoClips.add(key);
     stop();
     document.dispatchEvent(
       new CustomEvent("feud-playback", {

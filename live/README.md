@@ -144,10 +144,21 @@ On the actual TV computer, refresh all three pages, select full motion and press
 
 ## Built-in TV browsers and separate displays
 
+### Rehearse the three screens together
+
+1. Open [kulinich.tech/familyfeud/check](https://kulinich.tech/familyfeud/check) on all three devices. Choose **Main TV** first. Choose the appropriate team color on each monitor and enter the six digits from the TV.
+2. Start with **Automatic** on each device. For video, wait for **6/6 ready**. Turn up the main TV only. Select **Run all three screens**.
+3. Watch the flips, each X, both steal outcomes, the Fast Money win and the championship. The run takes about 40 seconds. Any screen can stop it. Run twice to compare first use with replay.
+4. Photograph the three result cards on the TV. If a screen stutters, change playback on that screen and run again. Try **Browser animation** and **TV video · 1080p60** before forcing 4K. Reload the game pages after choosing the smoothest mode on each device.
+
+The rehearsal uses the same display code and a fixed sample game. It sends timing summaries to the three paired screens. The rehearsal number is separate from your game code. Pairing expires after 30 minutes. No live scores, pairing history or audience responses are changed. The schedule is sent in advance, so live host-to-screen network latency is outside this check. A late browser callback can span several displayed frames.
+
+### Check a single screen
+
 Open the [board rehearsal](https://kulinich.tech/familyfeud/listen/display.html), [red rehearsal](https://kulinich.tech/familyfeud/listen/display.html?screen=red) or [blue rehearsal](https://kulinich.tech/familyfeud/listen/display.html?screen=blue) on the corresponding screen. These tests play sound and never join a game. Turn down the score monitors first.
 
 **Automatic** recognizes common TV browsers and uses silent 60 fps video for the six full-screen effects. On other browsers it keeps the original animated layers. Team names, points, sounds, card flips and game timing stay live. A larger screen gets 4K video automatically only when the browser reports smooth, power-efficient decoding. You can also select either resolution directly. If automatic detection misses a TV, try **TV video · 1080p60** first. This setting changes the effect footage alone.
 
-Wait for **6/6 ready** when using video. Play twice and watch the first X, the third X and the crown. Compare the reported video drops and sample gaps with what you see. Try 1080p60 if 4K pauses. Try **Browser animation** if the TV struggles with video. The choice is saved by screen in that browser. Reload the game page after changing it. The iPad's softer motion settings and system reduced motion still take priority.
+Wait for **6/6 ready** when using video. Play twice and watch the first X, the third X and the crown. Compare the reported video drops and sample gaps with what you see. Try 1080p60 if 4K pauses. Try **Browser animation** if the TV struggles with video. If an automatic video cue stalls or playback is denied, that clip uses browser animation for the rest of the page session. Other clips remain available. The playback choice is saved by screen in that browser. Reload the game page after changing it. The iPad's softer motion settings and system reduced motion still take priority.
 
 See [display measurements](DISPLAY-REVIEW.md) for test conditions and limitations.

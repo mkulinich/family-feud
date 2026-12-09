@@ -1,0 +1,131 @@
+.check-picker .pick,
+#rehearsal button,
+#rehearsal input {
+  box-sizing: border-box;
+  display: block;
+  width: min(100%, 26rem);
+  margin: 0.75rem auto;
+  padding: 0.85em 1em;
+  border: 2px solid transparent;
+  border-radius: 0.7em;
+  background: #ffcf54;
+  color: #091735;
+  font: 800 1.12rem/1.2 system-ui;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+}
+.check-picker .red {
+  background: #b22346;
+  color: white;
+}
+.check-picker .blue {
+  background: #1455ae;
+  color: white;
+}
+.check-picker a:focus-visible,
+#rehearsal :focus-visible,
+#leave-check:focus-visible {
+  outline: 4px solid #60eaff;
+  outline-offset: 4px;
+}
+#rehearsal {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  overflow: auto;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at top, #173f84 0, #060d21 78%);
+  text-align: center;
+  color: #fff;
+  font: 500 clamp(16px, 1.35vw, 26px)/1.4 system-ui;
+  padding: 4vh 5vw;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#rehearsal [hidden],
+#rehearsal[hidden],
+#leave-check[hidden] {
+  display: none !important;
+}
+#rehearsal h1 {
+  margin: 0.2em auto;
+  font: 900 2em/1.1 system-ui;
+  color: #fff;
+}
+#rehearsal p {
+  margin: 0.55em auto;
+  max-width: 64ch;
+}
+#rehearsal strong {
+  display: block;
+  color: #ffda76;
+  font: 900 2.25em/1.2 system-ui;
+  letter-spacing: 0.15em;
+}
+#rehearsal input {
+  background: white;
+  color: #061431;
+  letter-spacing: 0.15em;
+}
+#rehearsal button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#rehearsal a {
+  color: #c5e6ff;
+}
+#check-results {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1em;
+  margin: 1em auto;
+  max-width: 70em;
+}
+#check-results article {
+  background: #0d2143;
+  border: 1px solid #4972ac;
+  border-radius: 1em;
+  padding: 1em;
+  flex: 1 1 14em;
+  text-align: left;
+}
+#check-results h2 {
+  color: #ffda76;
+  font: 800 1.2em system-ui;
+  margin: 0;
+}
+#leave-check {
+  position: fixed;
+  right: 1vw;
+  bottom: 1vh;
+  z-index: 230;
+  padding: 0.55em 0.9em;
+  color: #fff;
+  background: #061431dc;
+  border: 1px solid #aec5ea;
+  border-radius: 0.5em;
+  font: 600 16px system-ui;
+  cursor: pointer;
+}
+@media (min-width: 1800px) {
+  #rehearsal {
+    font-size: min(1.22vw, 2.45vh);
+  }
+  #rehearsal .effects-choice {
+    font-size: 0.9em;
+  }
+  #rehearsal button,
+  #rehearsal input {
+    width: min(100%, 24em);
+    font-size: 1em;
+  }
+}
+#check-results:empty {
+  display: none;
+}
+#rehearsal:has(#check-results article) #check-help,
+#rehearsal:has(#check-results article) > strong {
+  display: none;
+}

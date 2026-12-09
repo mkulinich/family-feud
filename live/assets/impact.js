@@ -147,15 +147,47 @@ function fly(el, frames, duration, delay = 0, easing = "linear") {
   flights.push(el.animate(frames, { duration, delay, easing, fill: "both" }));
 }
 const ease = "cubic-bezier(.14,.75,.16,1)";
+// Size the exact winner typography while pairing or renaming teams. Reading
+// the live name's width after unhiding a 4K scene forced synchronous layout
+// of every decoration on the first frame, including on the video path.
+const sizes = new Map();
+let participants = [];
+function prepareNames(names) {
+  const labels = [...new Set([...names, "You did it!"])];
+  const probe = document.createElement("div");
+  probe.className = "winner-measure";
+  probe.setAttribute("aria-hidden", "true");
+  for (const label of labels) {
+    const span = document.createElement("span");
+    span.textContent = label;
+    probe.append(span);
+  }
+  document.body.append(probe);
+  const available = probe.clientWidth;
+  for (const span of probe.children) {
+    const scale = available / span.scrollWidth;
+    sizes.set(
+      span.textContent,
+      scale < 1
+        ? parseFloat(getComputedStyle(span).fontSize) * scale * 0.98 + "px"
+        : "",
+    );
+  }
+  probe.remove();
+}
 function fit() {
   if (root.hidden || victory.hidden) return;
-  name.style.fontSize = "";
-  const factor = name.parentElement.clientWidth / name.scrollWidth;
-  if (factor < 1)
-    name.style.fontSize =
-      parseFloat(getComputedStyle(name).fontSize) * factor * 0.98 + "px";
+  const label = name.textContent;
+  if (!sizes.has(label)) prepareNames([label]);
+  name.style.fontSize = sizes.get(label);
 }
-window.addEventListener("resize", fit);
+function resizeNames() {
+  sizes.clear();
+  if (participants.length) prepareNames(participants);
+  fit();
+}
+window.addEventListener("resize", resizeNames);
+document.fonts?.addEventListener("loadingdone", resizeNames);
 function show(
   win,
   label,
@@ -418,6 +450,16 @@ export function stopMotion() {
   flights.length = 0;
 }
 export function impact(s, cue, team, previous) {
+  const names = s.names || (s.name ? [s.name] : null);
+  if (
+    names &&
+    (names.length !== participants.length ||
+      names.some((n, i) => participants[i] !== n))
+  ) {
+    participants = [...names];
+    sizes.clear();
+    prepareNames(participants);
+  }
   // Settings and private cursor updates must not cut a strike or win short.
   if (
     cue === "boardTitle" ||

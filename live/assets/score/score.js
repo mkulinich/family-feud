@@ -1,6 +1,7 @@
 import { accent } from "../motion.js";
 import { lighting } from "../stage.js";
 import { $, connect, awake, notice } from "../link.js";
+const rehearsal = new URLSearchParams(location.search).has("rehearse");
 const role = location.pathname.split("/")[2],
   blue = role === "blue",
   id = new URLSearchParams(location.search).get("room")?.toUpperCase();
@@ -29,7 +30,7 @@ function fit(labels) {
 function render({ s, cue }) {
   lighting({ ...s, phase: s.poll ? "survey" : s.phase }, cue);
   const joining = $("screen").hidden;
-  if (joining) localStorage["feud-" + role] = id;
+  if (joining && !rehearsal) localStorage["feud-" + role] = id;
   $("join").hidden = true;
   $("screen").hidden = false;
   const renamed = $("name").textContent !== s.name,
@@ -76,7 +77,9 @@ function render({ s, cue }) {
   if (joining || scored) changed.push($("score"));
   if (changed.length) fit(changed);
 }
-if (id && /^[A-Z2-9]{8}$/.test(id)) {
+if (rehearsal)
+  import("../rehearsal.js").then(({ setup }) => setup(role, render));
+else if (id && /^[A-Z2-9]{8}$/.test(id)) {
   awake();
   connect(
     id,

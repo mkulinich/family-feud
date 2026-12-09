@@ -1,3 +1,4 @@
+import { Rehearsal } from "./rehearsal.js";
 import { DurableObject } from "cloudflare:workers";
 import { act, initial, audience, defaultTitle } from "./game.js";
 import { guide } from "./guide.js";
@@ -58,6 +59,17 @@ export default {
       return Response.redirect(u.origin + path + "/" + u.search, 302);
     if (!path.startsWith(base)) return fail("Missing", 404);
     let file = path.slice(base.length);
+    if (file === "check" || file === "check/")
+      return Response.redirect(u.origin + base + "listen/check.html", 302);
+    const check = /^check\/(\d{6})$/.exec(file);
+    if (check) {
+      if (
+        req.headers.get("Origin") !== u.origin ||
+        req.headers.get("Upgrade")?.toLowerCase() !== "websocket"
+      )
+        return fail("Open the display check on this site.", 403);
+      return env.ROOM.getByName("check:" + check[1]).fetch(req);
+    }
     const short = /^vote\/([a-z0-9]{3,12})\/?$/i.exec(file);
     if (short)
       return Response.redirect(
@@ -210,6 +222,10 @@ export class Room extends DurableObject {
     const u = new URL(req.url),
       id = u.pathname.slice(1),
       cookie = "feud_" + id;
+    if (u.pathname.startsWith(base + "check/")) {
+      this.rehearsal ??= new Rehearsal();
+      return this.rehearsal.connect(u.searchParams.get("role"));
+    }
     if (req.method === "POST") {
       const key = crypto.randomUUID() + crypto.randomUUID(),
         owner = await hash(key);

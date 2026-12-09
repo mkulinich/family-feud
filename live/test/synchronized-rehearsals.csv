@@ -1,0 +1,13 @@
+setup,run,screen,mode,revealMs,strikeMs,winMs,lateMs,video
+public-layers,1,Blue monitor · 1920 × 1080,Browser animation,17,17,17,1,
+public-layers,1,Red monitor · 1920 × 1080,Browser animation,17,17,17,2,
+public-layers,1,Main TV · 3840 × 2160,Browser animation,17,17,17,1,
+public-layers,2,Blue monitor · 1920 × 1080,Browser animation,17,17,17,2,
+public-layers,2,Red monitor · 1920 × 1080,Browser animation,17,17,17,1,
+public-layers,2,Main TV · 3840 × 2160,Browser animation,17,17,17,2,
+public-mixed,1,Blue monitor · 1920 × 1080,1080p · 5 video cues,18,58,65,1,0 / 248 reported frames dropped · 50 ms peak video sample gap First video callback within 142 ms
+public-mixed,1,Main TV · 3840 × 2160,1080p · 11 video cues,17,17,17,1,5 / 1567 reported frames dropped · 33 ms peak video sample gap First video callback within 28 ms
+public-mixed,1,Red monitor · 1920 × 1080,1080p · 7 video cues,17,17,17,2,4 / 1234 reported frames dropped · 17 ms peak video sample gap First video callback within 50 ms
+public-mixed,2,Blue monitor · 1920 × 1080,1080p · 5 video cues,33,70,85,25,First video callback within 107 ms 2 cues used the browser fallback
+public-mixed,2,Main TV · 3840 × 2160,1080p · 11 video cues,17,17,33,1,9 / 1555 reported frames dropped · 33 ms peak video sample gap First video callback within 17 ms
+public-mixed,2,Red monitor · 1920 × 1080,1080p · 7 video cues,17,17,17,1,9 / 1214 reported frames dropped · 17 ms peak video sample gap First video callback within 34 ms
