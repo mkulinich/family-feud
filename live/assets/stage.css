@@ -34,35 +34,6 @@
 #lights .beam.up canvas {
   transform: rotate(180deg);
 }
-#lights .pool {
-  -webkit-mask-image: linear-gradient(
-    transparent,
-    black 14%,
-    black 80%,
-    transparent
-  );
-  mask-image: linear-gradient(transparent, black 14%, black 80%, transparent);
-  background:
-    radial-gradient(
-      ellipse 47% 10% at 50% 23%,
-      rgba(var(--gel), 0.66),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 28% 90% at 50% 22%,
-      rgba(var(--gel), 0.36),
-      transparent
-    );
-}
-#lights .mist {
-  background:
-    radial-gradient(
-      ellipse at 55% 55%,
-      rgba(var(--gel), 0.23),
-      transparent 62%
-    ),
-    radial-gradient(ellipse at 30% 35%, rgba(var(--gel), 0.14), transparent 37%);
-}
 #lights .motes {
   background:
     radial-gradient(circle at 8% 42%, #fff2b7 0.09vh, transparent 0.22vh),
@@ -128,7 +99,7 @@ body[data-look="armed"] #lights .beam {
 }
 .lit .invitation {
   background: linear-gradient(95deg, #040c26ed, #091d51c2);
-  text-shadow: 0 2px 12px #02051c;
+  text-shadow: 0 0.12vh 0.12vh #02051c;
 }
 .lit #money {
   background: #03082367;
@@ -440,6 +411,13 @@ body:not([data-motion="full"]) #takeover :is(.flare, .wing, .foil, .sweep) {
   opacity: 0;
   will-change: opacity;
 }
+.show-plate > * {
+  width: 100%;
+  height: 100%;
+}
+.show-plate > [hidden] {
+  display: none;
+}
 #display-meter {
   position: fixed;
   z-index: 180;
@@ -454,4 +432,57 @@ body:not([data-motion="full"]) #takeover :is(.flare, .wing, .foil, .sweep) {
   font-variant-numeric: tabular-nums;
   white-space: pre;
   pointer-events: none;
+}
+/* Keep the studio and cue surfaces independent when switching scenes. */
+html:has(body.lit),
+body.lit {
+  background: #030617;
+}
+.lit .stage,
+.lit #screen,
+.lit #money,
+.lit #survey,
+.lit #instructions,
+#takeover,
+.show-plate {
+  transform: translateZ(0);
+}
+/* Keep live labels in their original positions above the decoded picture. */
+.show-plate video {
+  position: absolute;
+  inset: 0;
+  object-fit: fill;
+  background: #050914;
+}
+#takeover[data-video] :is(.marks, .crown, .foil, .sweep, .wing, .flare) {
+  display: none;
+}
+.effects-choice {
+  display: block;
+  margin: 0.7em auto;
+  font:
+    600 clamp(15px, 1.2vw, 21px)/1.4 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  color: white;
+}
+.effects-choice select {
+  display: block;
+  max-width: 100%;
+  margin: 0.4em auto;
+  padding: 0.45em 0.7em;
+  border: 1px solid #7198d1;
+  border-radius: 0.45em;
+  background: #0b234c;
+  color: white;
+  font: inherit;
+}
+.effects-choice select:focus-visible {
+  outline: 3px solid #ffcd55;
+}
+#effects-status {
+  display: block;
+  color: #c2d9ff;
+  font-size: 0.89em;
 }

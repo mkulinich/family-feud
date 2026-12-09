@@ -5,6 +5,7 @@ const role = location.pathname.split("/")[2],
   blue = role === "blue",
   id = new URLSearchParams(location.search).get("room")?.toUpperCase();
 document.body.classList.toggle("blue", blue);
+$("test-effects").href += "?screen=" + role;
 document.title = (blue ? "Blue" : "Red") + " · Family Feud";
 $("which").textContent = blue ? "BLUE · TEAM 2" : "RED · TEAM 1";
 $("code").value = localStorage["feud-" + role] || "";
@@ -86,7 +87,7 @@ if (id && /^[A-Z2-9]{8}$/.test(id)) {
 }
 window.addEventListener("resize", () => fit([$("name"), $("score")]));
 document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey) return;
+  if (e.target.matches("input,select") || e.metaKey || e.ctrlKey) return;
   if (e.key.toLowerCase() === "r") location.href = "./";
   if (e.key.toLowerCase() === "f") {
     if (document.fullscreenElement) document.exitFullscreen();

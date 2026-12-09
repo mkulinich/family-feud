@@ -118,3 +118,31 @@ export function turn(socket, back, animate) {
     );
   }
 }
+
+// Moving a window between displays can change the pixel density without
+// changing its CSS dimensions. Rebuild all size-dependent art together.
+const resizeHandlers = new Set();
+let resizeTimer;
+function resized() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    for (const handler of resizeHandlers) handler();
+  }, 100);
+}
+function watchDensity() {
+  matchMedia("(resolution: " + devicePixelRatio + "dppx)").addEventListener(
+    "change",
+    () => {
+      resized();
+      watchDensity();
+    },
+    { once: true },
+  );
+}
+export function onDisplayResize(handler) {
+  if (!resizeHandlers.size) {
+    watchDensity();
+    window.addEventListener("resize", resized);
+  }
+  resizeHandlers.add(handler);
+}

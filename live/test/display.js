@@ -14,9 +14,28 @@ try {
   await page.goto(base + "listen/display.html");
   await page.waitForFunction(
     () =>
-      [...document.querySelectorAll(".show-plate")].filter(
+      [...document.querySelectorAll(".show-plate > img")].filter(
         (i) => i.naturalWidth === 3840 && i.naturalHeight === 2160,
       ).length === 2,
+  );
+  // The monitor uses a prepared HD surface and must switch back to the
+  // original 4K artwork when the window moves to the board.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".show-plate > canvas").length === 2 &&
+      [...document.querySelectorAll(".show-plate > canvas")].every(
+        (c) =>
+          c.width === 1920 &&
+          c.height === 1080 &&
+          c.previousElementSibling.hidden,
+      ),
+  );
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".show-plate > canvas").length === 0 &&
+      document.querySelectorAll(".show-plate > img:not([hidden])").length === 2,
   );
   await page.click("#run");
   for (let n = 1; n <= 3; n++) {
@@ -31,6 +50,14 @@ try {
     );
   }
   await page.locator("#victory").waitFor();
+  // Both ribbon depths must start in the same compositor batch. The
+  // foreground trails by easing, without a mid-entrance layer allocation.
+  const launches = await page
+    .locator("#victory .foil")
+    .evaluateAll((nodes) =>
+      nodes.map((el) => el.getAnimations()[0].effect.getTiming().delay),
+    );
+  assert.deepEqual(launches, [0, 0, 0, 0]);
   assert.equal(await page.innerText(".champ"), "WOODMARK");
   assert.equal(await page.innerText(".prize"), "374 TOTAL");
   await page.waitForFunction(() =>
@@ -81,6 +108,8 @@ try {
       1,
     );
     impact({ phase: "play", winner: false }, "undo", 1);
+    impact({ phase: "play", active: true, strikes: 2 }, "strike", 0);
+    impact({ phase: "play", active: true, strikes: 1 }, "undo", 0);
     await new Promise((resolve) => setTimeout(resolve, 100));
   });
   assert(await page.isHidden("#takeover"));

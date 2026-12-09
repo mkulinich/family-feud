@@ -1,9 +1,11 @@
-import { accent, turn } from "./motion.js";
+import { accent, turn, onDisplayResize } from "./motion.js";
+import { championshipHold } from "./impact.js";
 import { lighting } from "./stage.js";
 import { surveyTV, totals } from "./audience-tv.js";
 import { $, esc, connect, send, awake, seconds, notice } from "./link.js";
 import { enable, music, cue } from "./sound.js";
 let state,
+  painted,
   locked = false,
   timers = [],
   toast,
@@ -106,11 +108,57 @@ document.addEventListener("keydown", (e) => {
     locked = send("hit", +e.key - 1);
   }
 });
-function banner(msg) {
+// Only four announcements are possible for a given pair of teams.
+// Prepare the lettering at output resolution between cues. Keep ordinary
+// wrapping text for long names and browsers without canvas support.
+const banners = new Map();
+function prepareBanners() {
+  banners.clear();
+  if (!state) return;
+  const style = getComputedStyle($("toast"));
+  const font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+  const scale = Math.min(devicePixelRatio || 1, 4096 / Math.max(1, innerWidth));
+  const height = Math.ceil(parseFloat(style.fontSize) * 1.22);
+  for (const team of state.names)
+    for (const suffix of [" buzzed first", " can steal!"]) {
+      const msg = team + suffix;
+      const canvas = document.createElement("canvas");
+      const g = canvas.getContext("2d");
+      if (!g) return;
+      g.font = font;
+      g.letterSpacing = style.letterSpacing;
+      const text = msg.toUpperCase(),
+        m = g.measureText(text);
+      const width = Math.ceil(m.width + height * 0.14);
+      if (width > innerWidth * 0.95 - innerHeight * 0.06) continue;
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      g.scale(scale, scale);
+      g.font = font;
+      g.letterSpacing = style.letterSpacing;
+      g.fillStyle = style.color;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(text, width / 2, height / 2);
+      canvas.textContent = msg;
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", msg);
+      canvas.addEventListener("contextlost", () => {
+        banners.delete(msg);
+        if (canvas.isConnected) canvas.replaceWith(msg);
+      });
+      banners.set(msg, canvas);
+    }
+}
+onDisplayResize(prepareBanners);
+function banner(msg, delay = 0) {
   clearTimeout(toast);
-  $("toast").textContent = msg;
+  $("toast").replaceChildren(banners.get(msg) ?? msg);
+  $("toast").style.animationDelay = delay + "ms";
   $("toast").hidden = false;
-  toast = setTimeout(() => ($("toast").hidden = true), 1450);
+  toast = setTimeout(() => ($("toast").hidden = true), 1450 + delay);
 }
 function tile(i, a, empty = false) {
   const el = $("board").children[i],
@@ -197,6 +245,16 @@ function sameBoard({ volume, muted, music, motion, survey, ...board }, next) {
     )
   );
 }
+let pendingFinal;
+function finishBoard() {
+  if (!pendingFinal) return;
+  clearTimeout(pendingFinal);
+  pendingFinal = undefined;
+  paintBoard(state, "final");
+}
+// A hidden tab dismisses the overlay. Its board must already be current
+// when it becomes visible again, even if background timers are suspended.
+document.addEventListener("visibilitychange", finishBoard);
 function render({ s, cue: c, survey }) {
   // A title edit must not interrupt a reveal sequence, strike or music.
   if (c === "boardTitle" && state) {
@@ -214,6 +272,8 @@ function render({ s, cue: c, survey }) {
   s.survey = survey;
   const old = state;
   state = s;
+  if (!old || old.names.some((name, i) => name !== s.names[i]))
+    prepareBanners();
   locked = false;
   if (old && !c && sameBoard(old, s)) {
     clock();
@@ -221,9 +281,34 @@ function render({ s, cue: c, survey }) {
   }
   if (!old) localStorage.feudTV = id;
   $("audio-gate").hidden = true;
+  clearTimeout(pendingFinal);
+  pendingFinal = undefined;
   timers.forEach(clearTimeout);
   timers = [];
   $("toast").hidden = true;
+  clock(c);
+  const strikes =
+    c === "failed" || s.phase === "face" || s.phase === "choice"
+      ? 1
+      : s.strikes || 1;
+  const top = !!s.tiles[0] && !old?.tiles[0];
+  cue(c, { top, strikes });
+  // The championship immediately covers the board. Build its resting
+  // scoreboard during the hold, clear of the entrance. The room state,
+  // sound and input remain live. A replacement cue cancels this timer
+  // and compares against the last board actually drawn.
+  if (
+    c === "final" &&
+    s.phase === "final" &&
+    document.body.dataset.motion === "full" &&
+    !document.hidden
+  ) {
+    pendingFinal = setTimeout(finishBoard, championshipHold);
+  } else paintBoard(s, c);
+}
+function paintBoard(s, c) {
+  const old = painted;
+  painted = s;
   const p = s.phase,
     side = s.names[s.side],
     title = ["intro", "final"].includes(p);
@@ -313,12 +398,13 @@ function render({ s, cue: c, survey }) {
       delay += 870;
     } else tile(i, s.tiles[i], i >= s.tiles.length);
   }
-  clock(c);
-  const strikes =
-    c === "failed" || p === "face" || p === "choice" ? 1 : s.strikes || 1;
-  const top = !!s.tiles[0] && !old?.tiles[0];
-  cue(c, { top, strikes });
   if (c === "hit") banner(side + " buzzed first");
-  if (p === "steal" && c === "strike")
-    timers.push(setTimeout(() => banner(side + " can steal!"), 1640));
+  if (p === "steal" && c === "strike") {
+    // Prepare the banner during the hold, after the moving wings leave.
+    // Bring it up under the outgoing marks without doing layout at the cut.
+    const message = side + " can steal!";
+    if (document.body.dataset.motion === "full")
+      timers.push(setTimeout(() => banner(message, 680), 720));
+    else timers.push(setTimeout(() => banner(message), 1640));
+  }
 }

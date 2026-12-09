@@ -1,0 +1,131 @@
+setup,engine,run,role,key,height,total,dropped,firstMs,missingSubmissions,maxMediaGap,skips,firstCallback,fallback
+Chrome on all three,Chrome,1,tv,strike1,2160,94,0,33,0,17,0,25,False
+Chrome on all three,Chrome,1,tv,strike2,2160,94,0,17,0,17,0,5,False
+Chrome on all three,Chrome,1,tv,strike3,2160,94,3,33,0,33,3,14,False
+Chrome on all three,Chrome,1,tv,win,2160,182,3,33,0,33,3,26,False
+Chrome on all three,Chrome,1,tv,final,2160,284,0,17,0,33,1,6,False
+Chrome on all three,Chrome,2,tv,strike1,2160,94,1,33,0,17,0,10,False
+Chrome on all three,Chrome,2,tv,strike2,2160,94,0,33,0,17,0,22,False
+Chrome on all three,Chrome,2,tv,strike3,2160,94,0,17,0,17,0,2,False
+Chrome on all three,Chrome,2,tv,win,2160,182,1,50,0,17,0,32,False
+Chrome on all three,Chrome,2,tv,final,2160,284,1,50,0,17,0,27,False
+Chrome on all three,Chrome,1,red,strike1,1080,94,0,17,0,17,0,21,False
+Chrome on all three,Chrome,1,red,strike2,1080,94,1,33,0,17,0,34,False
+Chrome on all three,Chrome,1,red,strike3,1080,94,1,17,0,33,2,27,False
+Chrome on all three,Chrome,1,red,win,1080,182,2,17,0,33,3,21,False
+Chrome on all three,Chrome,1,red,final,1080,284,1,33,0,17,0,35,False
+Chrome on all three,Chrome,2,red,strike1,1080,94,0,17,0,17,0,22,False
+Chrome on all three,Chrome,2,red,strike2,1080,94,1,33,0,17,0,34,False
+Chrome on all three,Chrome,2,red,strike3,1080,94,1,33,0,17,0,31,False
+Chrome on all three,Chrome,2,red,win,1080,182,1,33,0,17,0,28,False
+Chrome on all three,Chrome,2,red,final,1080,284,0,17,0,17,0,23,False
+Chrome on all three,Chrome,1,blue,strike1,1080,94,0,17,0,17,0,24,False
+Chrome on all three,Chrome,1,blue,strike2,1080,94,0,17,0,17,0,20,False
+Chrome on all three,Chrome,1,blue,strike3,1080,94,2,33,0,33,2,30,False
+Chrome on all three,Chrome,1,blue,win,1080,182,1,17,0,33,2,24,False
+Chrome on all three,Chrome,1,blue,final,1080,284,0,17,0,17,0,21,False
+Chrome on all three,Chrome,2,blue,strike1,1080,94,0,17,0,17,0,25,False
+Chrome on all three,Chrome,2,blue,strike2,1080,94,0,17,0,17,0,20,False
+Chrome on all three,Chrome,2,blue,strike3,1080,94,1,33,0,17,0,34,False
+Chrome on all three,Chrome,2,blue,win,1080,182,1,33,0,17,0,31,False
+Chrome on all three,Chrome,2,blue,final,1080,284,0,17,0,17,0,26,False
+"WebKit board, Chrome scores",WebKit,1,tv,strike1,1080,0,0,0,4,50,4,166,False
+"WebKit board, Chrome scores",WebKit,1,tv,strike2,1080,0,0,3,4,67,4,63,False
+"WebKit board, Chrome scores",WebKit,1,tv,strike3,1080,0,0,3,11,33,14,93,False
+"WebKit board, Chrome scores",WebKit,1,tv,win,1080,135,3,0,11,50,13,140,False
+"WebKit board, Chrome scores",WebKit,1,tv,final,1080,246,2,0,11,50,18,133,False
+"WebKit board, Chrome scores",WebKit,2,tv,strike1,1080,0,,0,7,67,8,177,False
+"WebKit board, Chrome scores",WebKit,2,tv,strike2,1080,0,,0,4,33,6,90,False
+"WebKit board, Chrome scores",WebKit,2,tv,strike3,1080,0,,0,1,33,1,87,False
+"WebKit board, Chrome scores",WebKit,2,tv,win,1080,0,,0,10,83,9,153,False
+"WebKit board, Chrome scores",WebKit,2,tv,final,1080,9,0,0,16,50,27,112,False
+"WebKit board, Chrome scores",Chrome,1,red,strike1,1080,94,0,17,0,17,0,25,False
+"WebKit board, Chrome scores",Chrome,1,red,strike2,1080,94,0,17,0,17,0,21,False
+"WebKit board, Chrome scores",Chrome,1,red,strike3,1080,94,1,33,0,17,0,35,False
+"WebKit board, Chrome scores",Chrome,1,red,win,1080,182,1,33,0,17,0,31,False
+"WebKit board, Chrome scores",Chrome,1,red,final,1080,284,0,17,0,17,0,21,False
+"WebKit board, Chrome scores",Chrome,2,red,strike1,1080,94,1,33,0,17,0,30,False
+"WebKit board, Chrome scores",Chrome,2,red,strike2,1080,94,0,17,0,17,0,27,False
+"WebKit board, Chrome scores",Chrome,2,red,strike3,1080,94,0,17,0,17,0,24,False
+"WebKit board, Chrome scores",Chrome,2,red,win,1080,182,0,17,0,17,0,21,False
+"WebKit board, Chrome scores",Chrome,2,red,final,1080,284,1,33,0,17,0,30,False
+"WebKit board, Chrome scores",Chrome,1,blue,strike1,1080,94,0,17,0,17,0,22,False
+"WebKit board, Chrome scores",Chrome,1,blue,strike2,1080,94,1,33,0,17,0,35,False
+"WebKit board, Chrome scores",Chrome,1,blue,strike3,1080,94,1,33,0,17,0,32,False
+"WebKit board, Chrome scores",Chrome,1,blue,win,1080,182,0,17,0,17,0,28,False
+"WebKit board, Chrome scores",Chrome,1,blue,final,1080,284,1,33,0,17,0,34,False
+"WebKit board, Chrome scores",Chrome,2,blue,strike1,1080,94,0,17,0,17,0,27,False
+"WebKit board, Chrome scores",Chrome,2,blue,strike2,1080,94,0,17,0,17,0,24,False
+"WebKit board, Chrome scores",Chrome,2,blue,strike3,1080,94,0,17,0,17,0,21,False
+"WebKit board, Chrome scores",Chrome,2,blue,win,1080,182,1,33,0,17,0,35,False
+"WebKit board, Chrome scores",Chrome,2,blue,final,1080,284,0,17,0,17,0,27,False
+"Chrome board, WebKit scores",Chrome,1,tv,strike1,2160,94,0,17,0,17,0,8,False
+"Chrome board, WebKit scores",Chrome,1,tv,strike2,2160,94,1,33,0,17,0,12,False
+"Chrome board, WebKit scores",Chrome,1,tv,strike3,2160,94,0,17,0,17,0,9,False
+"Chrome board, WebKit scores",Chrome,1,tv,win,2160,182,0,17,0,17,0,5,False
+"Chrome board, WebKit scores",Chrome,1,tv,final,2160,284,1,33,0,17,0,10,False
+"Chrome board, WebKit scores",Chrome,2,tv,strike1,2160,94,0,17,0,17,0,2,False
+"Chrome board, WebKit scores",Chrome,2,tv,strike2,2160,94,1,33,0,17,0,15,False
+"Chrome board, WebKit scores",Chrome,2,tv,strike3,2160,94,1,33,0,17,0,12,False
+"Chrome board, WebKit scores",Chrome,2,tv,win,2160,182,0,17,0,17,0,9,False
+"Chrome board, WebKit scores",Chrome,2,tv,final,2160,284,0,17,0,17,0,2,False
+"Chrome board, WebKit scores",WebKit,1,red,strike1,1080,0,0,0,6,33,10,190,False
+"Chrome board, WebKit scores",WebKit,1,red,strike2,1080,0,0,4,8,33,11,59,False
+"Chrome board, WebKit scores",WebKit,1,red,strike3,1080,0,0,9,10,33,10,84,False
+"Chrome board, WebKit scores",WebKit,1,red,win,1080,126,0,9,18,33,20,98,False
+"Chrome board, WebKit scores",WebKit,1,red,final,1080,245,0,10,24,33,32,83,False
+"Chrome board, WebKit scores",WebKit,2,red,strike1,1080,0,0,7,9,50,14,66,False
+"Chrome board, WebKit scores",WebKit,2,red,strike2,1080,0,0,5,9,33,13,55,False
+"Chrome board, WebKit scores",WebKit,2,red,strike3,1080,0,0,5,10,50,11,58,False
+"Chrome board, WebKit scores",WebKit,2,red,win,1080,0,,4,18,50,22,65,False
+"Chrome board, WebKit scores",WebKit,2,red,final,1080,0,,0,14,50,16,61,False
+"Chrome board, WebKit scores",WebKit,1,blue,strike1,1080,0,0,4,1,33,1,196,True
+"Chrome board, WebKit scores",WebKit,1,blue,strike2,1080,0,0,5,9,33,12,61,False
+"Chrome board, WebKit scores",WebKit,1,blue,strike3,1080,0,0,9,10,50,11,69,False
+"Chrome board, WebKit scores",WebKit,1,blue,win,1080,124,0,4,17,33,26,88,False
+"Chrome board, WebKit scores",WebKit,1,blue,final,1080,246,0,0,12,33,13,77,False
+"Chrome board, WebKit scores",WebKit,2,blue,strike1,1080,0,0,12,2,33,2,65,False
+"Chrome board, WebKit scores",WebKit,2,blue,strike2,1080,0,0,3,0,33,1,53,False
+"Chrome board, WebKit scores",WebKit,2,blue,strike3,1080,0,0,5,10,50,11,57,False
+"Chrome board, WebKit scores",WebKit,2,blue,win,1080,11,0,5,19,50,20,66,False
+"Chrome board, WebKit scores",WebKit,2,blue,final,1080,0,,4,29,33,31,68,False
+"WebKit alone, HD viewport",WebKit,1,tv,strike1,1080,0,0,0,2,33,2,49,False
+"WebKit alone, HD viewport",WebKit,1,tv,strike2,1080,0,0,4,9,33,11,31,False
+"WebKit alone, HD viewport",WebKit,1,tv,strike3,1080,0,0,3,1,33,5,31,False
+"WebKit alone, HD viewport",WebKit,1,tv,win,1080,134,0,0,9,33,17,58,False
+"WebKit alone, HD viewport",WebKit,1,tv,final,1080,257,0,0,7,50,71,56,False
+"WebKit alone, HD viewport",WebKit,2,tv,strike1,1080,0,,0,2,33,2,49,False
+"WebKit alone, HD viewport",WebKit,2,tv,strike2,1080,0,,0,6,33,7,62,False
+"WebKit alone, HD viewport",WebKit,2,tv,strike3,1080,0,,0,4,33,6,40,False
+"WebKit alone, HD viewport",WebKit,2,tv,win,1080,0,,0,7,33,8,37,False
+"WebKit alone, HD viewport",WebKit,2,tv,final,1080,0,,0,15,50,37,46,False
+"WebKit alone, 4K viewport",WebKit,1,tv,strike1,1080,0,0,0,6,33,7,137,False
+"WebKit alone, 4K viewport",WebKit,1,tv,strike2,1080,0,0,5,8,50,10,64,False
+"WebKit alone, 4K viewport",WebKit,1,tv,strike3,1080,0,0,4,11,33,11,61,False
+"WebKit alone, 4K viewport",WebKit,1,tv,win,1080,133,3,0,6,50,8,107,False
+"WebKit alone, 4K viewport",WebKit,1,tv,final,1080,246,3,0,19,50,70,98,False
+"WebKit alone, 4K viewport",WebKit,2,tv,strike1,1080,0,,0,5,50,6,107,False
+"WebKit alone, 4K viewport",WebKit,2,tv,strike2,1080,0,,0,4,33,5,87,False
+"WebKit alone, 4K viewport",WebKit,2,tv,strike3,1080,0,,0,5,33,7,83,False
+"WebKit alone, 4K viewport",WebKit,2,tv,win,1080,0,,0,8,50,15,129,False
+"WebKit alone, 4K viewport",WebKit,2,tv,final,1080,0,,0,15,50,35,87,False
+WebKit red alone,WebKit,1,red,strike1,1080,0,0,0,6,50,7,70,False
+WebKit red alone,WebKit,1,red,strike2,1080,0,0,0,7,33,8,52,False
+WebKit red alone,WebKit,1,red,strike3,1080,0,0,5,9,50,16,66,False
+WebKit red alone,WebKit,1,red,win,1080,129,0,0,11,33,14,95,False
+WebKit red alone,WebKit,1,red,final,1080,254,0,9,28,50,69,72,False
+WebKit red alone,WebKit,2,red,strike1,1080,0,0,7,10,33,10,67,False
+WebKit red alone,WebKit,2,red,strike2,1080,0,0,6,10,50,10,64,False
+WebKit red alone,WebKit,2,red,strike3,1080,0,0,6,10,50,18,78,False
+WebKit red alone,WebKit,2,red,win,1080,0,,6,19,33,20,74,False
+WebKit red alone,WebKit,2,red,final,1080,0,,0,15,33,21,68,False
+WebKit blue alone,WebKit,1,blue,strike1,1080,0,0,0,5,33,8,73,False
+WebKit blue alone,WebKit,1,blue,strike2,1080,0,0,4,11,50,22,67,False
+WebKit blue alone,WebKit,1,blue,strike3,1080,0,0,6,10,50,18,82,False
+WebKit blue alone,WebKit,1,blue,win,1080,134,0,0,8,50,39,79,False
+WebKit blue alone,WebKit,1,blue,final,1080,254,0,8,28,50,72,73,False
+WebKit blue alone,WebKit,2,blue,strike1,1080,0,,0,4,33,4,52,False
+WebKit blue alone,WebKit,2,blue,strike2,1080,0,0,7,8,33,9,66,False
+WebKit blue alone,WebKit,2,blue,strike3,1080,0,0,7,10,33,10,80,False
+WebKit blue alone,WebKit,2,blue,win,1080,0,,3,19,50,20,78,False
+WebKit blue alone,WebKit,2,blue,final,1080,0,,7,25,50,31,72,False

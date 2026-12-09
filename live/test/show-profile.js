@@ -19,7 +19,8 @@ const browser = process.env.WEBKIT
 const sleep = (n) => new Promise((r) => setTimeout(r, n)),
   errors = [],
   s = initial(),
-  roles = ["tv", "red", "blue"],
+  allRoles = ["tv", "red", "blue"],
+  roles = process.env.DISPLAY_ROLE ? [process.env.DISPLAY_ROLE] : allRoles,
   sockets = {},
   marks = new Map(),
   draws = new Map();
@@ -31,9 +32,16 @@ let survey = {
   size: 1,
 };
 try {
+  assert(
+    roles.every((role) => allRoles.includes(role)),
+    "DISPLAY_ROLE must be tv, red or blue",
+  );
+  const board = roles.includes("tv");
+  assert(!shots || board, "Screenshots require the board");
   const pages = await Promise.all(
-    roles.map(async (role, i) => {
-      const width = i ? 1920 : 3840,
+    roles.map(async (role) => {
+      const i = allRoles.indexOf(role),
+        width = i ? 1920 : 3840,
         p = await browser.newPage({
           viewport: { width, height: (width * 9) / 16 },
         });
@@ -42,16 +50,81 @@ try {
         if (new URL(ws.url()).searchParams.get("role") === role)
           sockets[role] = ws;
       });
-      await p.goto(base + (i ? role + "/" : "") + "?room=ABCDEFGH");
+      const mode =
+        process.env[role.toUpperCase() + "_EFFECTS"] || process.env.EFFECTS;
+      if (mode) {
+        await p.addInitScript(() => {
+          window.playbacks = [];
+          // Decoded video can advance without a page DrawFrame. Track both
+          // timelines, including the first moving frame after the cue starts.
+          let sample = null;
+          document.addEventListener(
+            "play",
+            ({ target: v }) => {
+              if (!v.dataset?.clip || !v.requestVideoFrameCallback) return;
+              const current = (sample = {
+                firstMediaMs: null,
+                peakMediaMs: 0,
+                peakExpectedMs: 0,
+                peakAtMs: 0,
+              });
+              let previous;
+              function frame(_, f) {
+                if (current !== sample || v.hidden) return;
+                if (!previous)
+                  current.firstMediaMs = Math.round(f.mediaTime * 1000);
+                else {
+                  const gap = Math.round(
+                    (f.mediaTime - previous.mediaTime) * 1000,
+                  );
+                  if (gap > current.peakMediaMs) {
+                    current.peakMediaMs = gap;
+                    current.peakAtMs = Math.round(f.mediaTime * 1000);
+                  }
+                  current.peakExpectedMs = Math.max(
+                    current.peakExpectedMs,
+                    Math.round(
+                      f.expectedDisplayTime - previous.expectedDisplayTime,
+                    ),
+                  );
+                }
+                previous = f;
+                v.requestVideoFrameCallback(frame);
+              }
+              v.requestVideoFrameCallback(frame);
+            },
+            true,
+          );
+          document.addEventListener("feud-playback", (e) => {
+            window.playbacks.push({ ...e.detail, ...sample });
+            sample = null;
+          });
+        });
+      }
+      await p.goto(
+        base +
+          (i ? role + "/" : "") +
+          "?room=ABCDEFGH" +
+          (mode ? "&effects=" + mode : ""),
+      );
+      if (mode && mode !== "layers" && mode !== "auto")
+        await p.waitForFunction(
+          () =>
+            document.querySelectorAll("video").length === 6 &&
+            Array.from(document.querySelectorAll("video")).every(
+              (v) => v.readyState >= 2,
+            ),
+        );
       if (!i) await p.locator("#join button").first().click();
       return p;
     }),
   );
-  for (let i = 0; i < 60 && Object.keys(sockets).length !== 3; i++)
+  for (let i = 0; i < 60 && Object.keys(sockets).length !== roles.length; i++)
     await sleep(50);
   const send = (cue) =>
-    roles.forEach((role, n) => {
-      const i = n - 1;
+    roles.forEach((role) => {
+      const n = allRoles.indexOf(role),
+        i = n - 1;
       sockets[role].send(
         JSON.stringify({
           s: n
@@ -74,10 +147,29 @@ try {
       );
     });
   send("");
-  await pages[0].locator("#title").waitFor();
+  await pages[0].locator(board ? "#title" : "#screen").waitFor();
   await sleep(950);
   let cdp;
-  if (!shots) {
+  // WebKit has no Chrome tracing protocol. Keep its callback samples
+  // explicitly separate from compositor draws in the output.
+  const callbacks = !!process.env.WEBKIT;
+  if (!shots && callbacks) {
+    console.log(
+      "WebKit requestAnimationFrame callbacks (not compositor draws)",
+    );
+    await Promise.all(
+      pages.map((page) =>
+        page.evaluate(() => {
+          window.sampleTimes = [];
+          function sample(t) {
+            window.sampleTimes.push(t * 1000);
+            requestAnimationFrame(sample);
+          }
+          requestAnimationFrame(sample);
+        }),
+      ),
+    );
+  } else if (!shots) {
     cdp = await browser.newBrowserCDPSession();
     const gpu = (await cdp.send("SystemInfo.getInfo")).gpu;
     console.log(
@@ -166,6 +258,28 @@ try {
   await scene("buzz", 1600, "hit", 0);
   await scene("flip", 1150, "reveal", 0, 790);
   await scene("pass", 650, "play", 1);
+  // Exercise repeated handoffs to the steal banner, including interruption
+  // by the next round. Leave the standard rehearsal and its timings intact.
+  if (process.env.REPEAT_STRIKES && !shots) {
+    const count = Number(process.env.REPEAT_STRIKES);
+    assert(Number.isSafeInteger(count) && count > 0);
+    const before = structuredClone(s);
+    for (let n = 1; n <= count; n++) {
+      for (let i = 1; i <= 3; i++)
+        await scene(
+          "repeatStrike" + n + "-" + i,
+          i === 3 ? 2000 : 1750,
+          "miss",
+          0,
+        );
+      if (board) assert(await pages[0].isVisible("#toast"));
+      Object.assign(s, structuredClone(before));
+      send("undo");
+      await sleep(400);
+      if (board) assert(await pages[0].isHidden("#toast"));
+      for (const p of pages) assert(await p.isHidden("#takeover"));
+    }
+  }
   for (let i = 1; i <= 3; i++)
     await scene("strike" + i, i === 3 ? 3300 : 1750, "miss", 0, 490);
   await scene("steal", 4200, "reveal", 1, 1510);
@@ -227,6 +341,13 @@ try {
     if (!k) await scene("handoff", 650, "second");
   }
   await scene("champions", 5100, "finish", 0, 1200);
+  if (board) assert(await pages[0].isVisible("#title"));
+  if (board) assert.match(await pages[0].innerText("#title"), /champions/i);
+  for (const p of pages) assert(await p.isHidden("#takeover"));
+  for (const [i, page] of pages.entries()) {
+    const stats = await page.evaluate(() => window.playbacks);
+    if (stats) console.error(JSON.stringify({ role: roles[i], stats }));
+  }
   assert.deepEqual(errors, []);
   if (cdp) {
     const done = new Promise((resolve) =>
@@ -234,12 +355,50 @@ try {
     );
     await cdp.send("Tracing.end");
     await done;
-    assert.equal(new Set([...marks.values()].map((m) => m.pid)).size, 3);
-    console.log("scene,screen,drawsPerSecond,p95ms,maxMs,over25ms");
+  } else if (!shots) {
+    for (const [pid, page] of pages.entries()) {
+      const data = await page.evaluate(() => ({
+        times: window.sampleTimes,
+        marks: performance
+          .getEntriesByType("mark")
+          .filter((m) => m.name.startsWith("show/"))
+          .map((m) => [m.name, m.startTime * 1000]),
+      }));
+      draws.set(pid, data.times);
+      for (const [name, ts] of data.marks) marks.set(name, { ts, pid });
+    }
+  }
+  if (!shots) {
+    assert.equal(
+      new Set([...marks.values()].map((m) => m.pid)).size,
+      roles.length,
+    );
+    console.log(
+      "scene,screen," +
+        (callbacks ? "callbacksPerSecond" : "drawsPerSecond") +
+        ",p95ms,maxMs,over25ms",
+    );
     for (const [label, ms] of windows)
       for (const [i, role] of roles.entries()) {
         const { ts, pid } = marks.get("show/" + label + "/" + i);
         const times = draws.get(pid).sort((a, b) => a - b);
+        // Report long frames relative to the cue only after tracing ends.
+        // This separates an expensive entrance from a hitch mid-animation.
+        if (process.env.LOG_GAPS) {
+          for (let j = 1; j < times.length; j++) {
+            const t = times[j],
+              gap = (t - times[j - 1]) / 1000;
+            if (t >= ts && t <= ts + ms * 1000 && gap > 25)
+              console.error(
+                [
+                  label,
+                  role,
+                  ((t - ts) / 1000).toFixed(2),
+                  gap.toFixed(2),
+                ].join(","),
+              );
+          }
+        }
         const gaps = times
           .slice(1)
           .flatMap((t, j) =>

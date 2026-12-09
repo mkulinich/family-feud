@@ -19,6 +19,20 @@
           autocomplete="off"
           autocapitalize="characters" /></label
       ><button>Open scoreboard</button>
+      <label class="effects-choice"
+        >Strike and win playback
+        <select id="effects">
+          <option value="auto">Automatic</option>
+          <option value="video">TV video · automatic resolution</option>
+          <option value="hd">TV video · 1080p60</option>
+          <option value="uhd">TV video · 4K60</option>
+          <option value="layers">Browser animation</option>
+        </select>
+        <span id="effects-status" role="status"></span>
+      </label>
+      <a id="test-effects" style="color: white" href="../listen/display.html"
+        >Test this screen’s animations</a
+      >
       <p>Press F for full screen. Press R to change rooms.</p>
     </form>
     <main id="screen" hidden>

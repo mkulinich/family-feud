@@ -189,6 +189,17 @@
           autocomplete="off"
           autocapitalize="characters"
         />
+        <label class="effects-choice"
+          >Strike and win playback
+          <select id="effects">
+            <option value="auto">Automatic</option>
+            <option value="video">TV video · automatic resolution</option>
+            <option value="hd">TV video · 1080p60</option>
+            <option value="uhd">TV video · 4K60</option>
+            <option value="layers">Browser animation</option>
+          </select>
+          <span id="effects-status" role="status"></span>
+        </label>
         <button>Open board with sound</button>
         <p id="status" role="status"></p>
         <details>

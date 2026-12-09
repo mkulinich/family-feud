@@ -106,6 +106,7 @@ main {
   outline-offset: 0.65vh;
   border-radius: inherit;
   opacity: 0;
+  will-change: opacity;
   transition: opacity 180ms ease-out;
 
   box-shadow:
@@ -136,6 +137,6 @@ main {
 }
 
 /* Changing a team label or number leaves the lit frame in place. */
-#screen :is(#round, #score, #turn) {
+#screen :is(#round, #name, #score, #turn) {
   transform: translateZ(0);
 }

@@ -106,7 +106,7 @@ export default {
       "default-src 'self'; connect-src 'self' " +
         (u.protocol === "https:" ? "wss://" : "ws://") +
         u.host +
-        "; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
     );
     return /\.(mp4|mp3)$/.test(file) ? mediaRange(req, out) : out;
   },

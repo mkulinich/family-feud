@@ -1,4 +1,122 @@
-# Three-screen animation rehearsal · December 8, 2026
+# TV and score monitor playback
+
+The deployed build is `9f1774a7-64c2-4627-87e4-bbf425fee81b`. The [venue instructions](README.md#built-in-tv-browsers-and-separate-displays) link to each screen's rehearsal. No venue TV or score monitors were connected during these tests.
+
+## Standard game on all three screens
+
+The [current display traces](test/current-displays.csv) cover the same 62 scenes per run as the earlier desktop benchmark. These are counts of Chrome compositor draw intervals longer than 25 ms. Columns for turns, strikes and wins are subsets. The mixed playback row covers one run. Compare it with the individual desktop runs, which had 7 and 18 long intervals.
+
+| Playback                                          | All | Turns | Strikes | Wins | Longest interval |
+| ------------------------------------------------- | --: | ----: | ------: | ---: | ---------------: |
+| Previous desktop build, two runs                  |  44 |     1 |      10 |   12 |         33.49 ms |
+| Current desktop build, two runs                   |  25 |     2 |       6 |   10 |         32.26 ms |
+| HD video board and browser score screens, one run |  23 |     1 |       2 |    9 |         61.23 ms |
+
+Chrome used a 4K board viewport and two HD score viewports together. The mixed playback run used an HD clip on the board while keeping its live lettering and board layout at 4K. Video can advance without a new page draw, so the clip measurements below are also important.
+
+In the mixed playback run, the board reported 7 drops across 1,855 counted video frames. All three strike clips had sample gaps of at most 17 ms after startup. The largest gap between expected video presentation times was 50 ms on a win. During the championship, Chrome recorded a 61.23 ms page draw interval while video samples continued at 17 ms intervals. See the [clip timings](test/show-video-samples.csv).
+
+## Strikes and wins
+
+The new TV option plays six silent 60 fps H.264 clips at 1080p or 2160p. Each clip comes from the same choreography as the browser animation. The room still chooses the X count and controls every caption, score, sound and transition. The game uses the original artwork if a clip is unavailable, autoplay fails or the video stops advancing. Undo cancels either version. Reduced motion and the softer host setting bypass video.
+
+The first streamed build switched back to browser animation during a 4K Fast Money win. The current build downloads complete clips at setup and uses local media URLs. If that download fails it also tries ordinary media playback. Budget about 17 MiB per HD display or 52 MiB per UHD display for the full set.
+
+## Repeated playback on the deployed pages
+
+Each row covers two passes through three strikes, a round win and a championship. The test forced the effects on all selected displays together, including both score monitors. The pages ran on one Apple M4. The board viewport was 3840 × 2160 unless marked HD. Both score viewports were 1920 × 1080.
+
+| Setup                       | Screen |  Clip | Longest sampled video gap | Longest wait for first callback |       Reported drops |
+| --------------------------- | ------ | ----: | ------------------------: | ------------------------------: | -------------------: |
+| Chrome on all three         | tv     | 2160p |                     33 ms |                           32 ms |             9 / 1496 |
+| Chrome on all three         | red    | 1080p |                     33 ms |                           35 ms |             8 / 1496 |
+| Chrome on all three         | blue   | 1080p |                     33 ms |                           34 ms |             5 / 1496 |
+| WebKit board, Chrome scores | tv     | 1080p |                     83 ms |                          177 ms | 5 / 390 (3/10 clips) |
+| WebKit board, Chrome scores | red    | 1080p |                     17 ms |                           35 ms |             4 / 1496 |
+| WebKit board, Chrome scores | blue   | 1080p |                     17 ms |                           35 ms |             4 / 1496 |
+| Chrome board, WebKit scores | tv     | 2160p |                     17 ms |                           15 ms |             4 / 1496 |
+| Chrome board, WebKit scores | red    | 1080p |                     50 ms |                          190 ms | 0 / 371 (2/10 clips) |
+| Chrome board, WebKit scores | blue   | 1080p |                     50 ms |                          196 ms | 0 / 381 (3/10 clips) |
+| WebKit alone, HD viewport   | tv     | 1080p |                     50 ms |                           62 ms | 0 / 391 (2/10 clips) |
+| WebKit alone, 4K viewport   | tv     | 1080p |                     50 ms |                          137 ms | 6 / 379 (2/10 clips) |
+| WebKit red alone            | red    | 1080p |                     50 ms |                           95 ms | 0 / 383 (2/10 clips) |
+| WebKit blue alone           | blue   | 1080p |                     50 ms |                           82 ms | 0 / 388 (2/10 clips) |
+
+The two-monitor WebKit stress test **did not pass without fallback**. On the first attempt the red monitor switched to browser animation twice. The table uses the repeat, where blue switched on its first strike. The CSV flags the partial video measurement. Both monitors completed all ten cues when run separately. A separate forced 4K WebKit trial in the earlier streaming build reached a 200 ms sample gap. Prefer testing 1080p first on an unfamiliar TV.
+
+[Per-effect samples](test/tv-playback.csv) include the first callback separately from subsequent gaps between sampled media timestamps. A browser can combine or delay callbacks while video continues on the compositor. The drop totals cover only clips whose counters were usable. WebKit sometimes reset counters on replay or returned no total. A missing count provides no evidence of zero drops. The optional on-screen meter runs only during a rehearsal or when opened with D.
+
+## Full game with all three screens
+
+Two [Chrome game rehearsals](test/tv-show.csv) replayed room transitions on the deployed pages with 4K video on the board and HD video on both monitors. Each covered 71 scenes including extra strikes, repeated Fast Money wins and undo. No production room or audience was used. The trace recorded browser compositor draws. Hardware video presentation and actual panel refresh can differ from those draws.
+
+The first pass had 40 long intervals, with a maximum of 63.46 ms and no video fallback. The repeat also sampled video timestamps. The longest page draw interval crossed the start of a Fast Money score update on all three pages at once. The trace cannot isolate the cause.
+
+Repeat measurements follow.
+
+- All scenes recorded 33 gaps over 25 ms, longest 353.73 ms.
+- Card turns recorded 0 gaps over 25 ms, longest 23.75 ms.
+- Strike windows recorded 9 gaps over 25 ms, longest 63.27 ms.
+- Win windows recorded 13 gaps over 25 ms, longest 81.06 ms.
+- The players reported 34 dropped out of 5531 counted video frames. All cues stayed in video mode. The longest sampled interval between expected video presentation times was 82 ms during the first repeated Fast Money win. Later page draw gaps near 50 ms sometimes coincided with uninterrupted 17 ms video samples.
+
+## Reproduce
+
+Run from `live` with the local server or set `BASE=https://kulinich.tech/familyfeud/`.
+
+- `node test/tv-rehearsal.js` exercises the public controls, saves independent choices and checks the on-screen report.
+- `node test/video.js` checks clip selection, offline playback after loading, live text, interruption, denied autoplay, a stalled decoder and reduced motion. Add `UHD=1` for 4K or `WEBKIT=1` for WebKit.
+- `node test/playback-profile.js` runs the simultaneous effects. Use `MIXED=1 TV_EFFECTS=hd` for a WebKit board, or `MIXED=1 SWAP=1` for WebKit score monitors. Add `DISPLAY_ROLE=tv` to isolate the board and `HD_BOARD=1` to use a 1080p viewport.
+- `TV_EFFECTS=uhd EFFECTS=hd REPEAT_STRIKES=2 REPEAT_WINS=3 node test/show-profile.js` runs the game rehearsal. Omit the effects overrides to exercise the desktop default.
+- To regenerate footage, run `node render-effects.js /path/to/empty/scratch` with the server running, Chrome installed and FFmpeg with libx264 on PATH. Check the frames and copy the twelve resulting MP4 files into `assets/show`. Use fresh scratch space after changing choreography. Existing JPEG frames are reused.
+
+---
+
+# Earlier browser animation rehearsal
+
+Deployment `521128ff-ad22-480c-9057-7acc09f84698` follows `2dbac203-99a2-4e77-a1e0-592ea473bb1b`.
+
+The board ran at 3840 × 2160 alongside two 1920 × 1080 team displays on one Apple M4. Each version ran the same 62 scenes twice in Chrome with Metal. The test loaded deployed pages and replayed room events locally. It measured browser compositor draws at a nominal 60 Hz.
+
+| Scene or display | Gaps before | Gaps now | Worst before | Worst now |
+| ---------------- | ----------: | -------: | -----------: | --------: |
+| Whole show       |          44 |       41 |     33.49 ms |  44.38 ms |
+| Card turns       |           1 |        3 |     25.25 ms |  34.32 ms |
+| Strikes          |          10 |        5 |     32.13 ms |  30.12 ms |
+| Wins             |          12 |       14 |     33.35 ms |  44.38 ms |
+| Board            |          25 |       27 |     32.24 ms |  40.43 ms |
+| Red              |           8 |        9 |     32.15 ms |  44.38 ms |
+| Blue             |          11 |        5 |     33.49 ms |  40.52 ms |
+
+Each screen counts separately. A gap longer than 25 ms can indicate a missed refresh. The worst column includes the single longest interval across both runs. The rows overlap. Decisive turns that trigger a win are counted in the win group.
+
+The [paired results](test/three-screen-timings.csv) compare those two earlier deployments. The earlier benchmark appears below. The paired results exclude diagnostic traces, screenshots, WebKit and extra stress repetitions.
+
+## What changed
+
+- The ribbons now start together and travel at different speeds. Chrome previously stopped drawing a frame when the second ribbon layer entered.
+- The board and audio start immediately. A team overlay starts its graphics work 18 ms later. During Fast Money the second monitor starts 36 ms later. Both advance to the current point in the same animation and keep the original finish time. Undo cancels pending starts.
+- Full HD displays prepare their backgrounds at pairing. Larger outputs retain the original 4K artwork. Moving between displays refreshes size-dependent artwork.
+- The board prepares team announcements ahead of play. The steal banner enters as the third strike fades. The championship scoreboard updates under the celebration after its entrance, with input and scoring still live.
+- The studio prepares floor lighting and haze once. Rules are laid out before their first appearance. The audience QR remains a vector.
+
+## Stress and WebKit checks
+
+The [expanded Chrome run](test/repeated-cues.csv) added three more three-strike sequences and five interrupted Fast Money wins. All three pages cleared the effects on undo. The longest gap across the expanded run was 32.53 ms.
+
+The [WebKit run](test/webkit-callbacks.csv) sampled browser animation callbacks. Its longest callback gap was 245.00 ms. A callback can be late while compositor animations continue. This is a warning about scheduling on that engine, and the number is measured differently from Chrome.
+
+Only one physical display was connected. The tests cannot establish perfectly smooth playback on the venue equipment.
+
+## Checking the venue
+
+Refresh the three web pages before play. Press **D** on each to open the optional meter. It remembers the longest browser callback gaps during reveals, strikes, denied steals and wins until closed. Press **D** again to hide it. The meter runs locally and sends no samples.
+
+Run `BASE=https://kulinich.tech/familyfeud/ LOG_GAPS=1 node test/show-profile.js` in `live`. Standard output contains scene statistics. Standard error lists scene, display, gap end time relative to the cue and gap duration in milliseconds. Add `REPEAT_STRIKES=3 REPEAT_WINS=5` to exercise interrupted sequences. With `WEBKIT=1`, the test measures animation callbacks because the Chrome compositor trace is unavailable. Those timings cannot establish when the panel presented each frame.
+
+---
+
+# Previous release · Three-screen animation rehearsal · December 8, 2026
 
 Long gaps fell by **72%** across the three screens. The median scene stayed at 60 draws per second. The biggest improvement was in card turns. The only remaining gap over 25 ms in those windows was 25.25 ms on the first Fast Money answer.
 

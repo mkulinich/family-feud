@@ -1,7 +1,7 @@
-import { settle } from "./motion.js";
-import { enableMeterKey } from "./display-meter.js";
+import { settle, onDisplayResize } from "./motion.js";
+import { enableMeterKey, measureCue } from "./display-meter.js";
 import { impact, stopMotion } from "./impact.js";
-import { paint, paintBeam, W, H, palette } from "./scenery.js";
+import { paint, paintBeam, paintGlow, W, H, palette } from "./scenery.js";
 
 enableMeterKey();
 const role = location.pathname.split("/")[2];
@@ -42,7 +42,9 @@ function gel(color) {
 }
 function layer(name, x, y, w, h, color) {
   const wash = name.endsWith("-wash");
-  const el = document.createElement(wash ? "canvas" : "div");
+  const glow = name === "pool" || name === "mist";
+  const el = document.createElement(wash || glow ? "canvas" : "div");
+  if (glow) paintGlow(el, color, name === "pool");
   if (wash) {
     const texture = gel(color);
     el.width = texture.width;
@@ -232,23 +234,7 @@ function resize() {
   paint(scenery, team, fixtures);
   for (const f of fixtures) f.resize();
 }
-let resizeTimer;
-function resized() {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(resize, 100);
-}
-function watchDensity() {
-  matchMedia("(resolution: " + devicePixelRatio + "dppx)").addEventListener(
-    "change",
-    () => {
-      resized();
-      watchDensity();
-    },
-    { once: true },
-  );
-}
-watchDensity();
-window.addEventListener("resize", resized);
+onDisplayResize(resize);
 resize();
 
 function configure() {
@@ -271,6 +257,7 @@ function configure() {
   }
 }
 export function lighting(s, cue = "") {
+  measureCue(cue);
   const previous = state;
   state = s;
   document.body.dataset.look = s.phase;

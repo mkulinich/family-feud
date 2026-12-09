@@ -68,6 +68,7 @@ try {
   await t.locator("#strikes").waitFor();
   assert.equal(await t.locator("#strikes .x:visible").count(), 1);
   await h.getByText("Blue answers next", { exact: true }).waitFor();
+  await t.keyboard.press("d");
   await act("firstStrike");
   for (let i = 1; i <= 3; i++) {
     if (i === 2) {
@@ -106,6 +107,19 @@ try {
   }
   await h.getByText("Red can steal", { exact: true }).waitFor();
   await t.locator("#toast").filter({ hasText: "Red can steal" }).waitFor();
+  assert(
+    await t
+      .locator("#toast")
+      .evaluate((el) =>
+        el.getAnimations().some((a) => a.animationName === "banner"),
+      ),
+    "The steal banner must have a working entrance",
+  );
+  await t
+    .locator("#display-meter")
+    .filter({ hasText: /Strike\s+[0-9.]+ ms/ })
+    .waitFor();
+  await t.keyboard.press("d");
   await shot("steal");
   await act("miss");
   await phase("won");

@@ -376,6 +376,16 @@ body {
   justify-content: center;
   padding: 4vh 4vw;
 }
+/* Lay out the four fixed rules pages while pairing. Keeping their shared
+   dimensions avoids first-use font and line layout on the opening cue. */
+.lit #instructions[hidden] {
+  display: flex !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lit #instructions[hidden] .instructions__card {
+  animation: none;
+}
 @keyframes instructions-in {
   from {
     opacity: 0;
@@ -385,6 +395,7 @@ body {
   }
 }
 .instructions__card {
+  --text-shadow-deep: 0 0.16vh 0.12vh #02051c;
   animation: instructions-in 310ms ease-out;
   position: relative;
   width: min(82vw, 130vh);
@@ -554,18 +565,22 @@ body {
 body {
   font-weight: 800;
 }
-.stage,
-.audio-gate,
-@keyframes banner-in {
-  from {
+/* One continuous track keeps the steal and buzzer banners on the
+   compositor through the hold, including when a strike just ended. */
+@keyframes banner {
+  0% {
     opacity: 0;
-    transform: translateY(2vh) scale(0.96);
+    transform: translate3d(0, 2vh, 0) scale(0.97);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-}
-@keyframes banner-out {
-  to {
+  20%,
+  86% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
     opacity: 0;
-    transform: translateY(-1vh);
+    transform: translate3d(0, -1vh, 0);
   }
 }
 #money {
@@ -777,15 +792,36 @@ summary {
   inset: 40% 0 auto;
   text-align: center;
   padding: 3vh;
-  background: #07133df5;
-  border-block: 0.6vh solid #ffc854;
+  /* Keep the changing lettering in a tight layer. The band is a
+     single repeated cross-section, stretched independently of the text. */
+  width: fit-content;
+  margin: auto;
+  max-width: 96vw;
+  isolation: isolate;
+  overflow: visible;
   color: #ffda77;
   font-size: 8vh;
   text-transform: uppercase;
   z-index: 40;
-  animation:
-    banner-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    banner-out 190ms 1260ms forwards;
+  animation: banner 1450ms ease-out both;
+}
+#toast canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  transform: translateZ(0);
+}
+#toast::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 0.5vw);
+  width: 1vw;
+  background: #07133df5;
+  border-block: 0.6vh solid #ffc854;
+  transform: translateZ(0) scaleX(110);
 }
 #money {
   position: fixed;

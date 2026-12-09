@@ -141,3 +141,13 @@ Run `npm run guide` for a browser walkthrough from the opening through a phone v
 Run `npm run show-profile` on an otherwise idle display computer. It replays game events through the actual display pages with a simulated room connection, a 3840 × 2160 board and two 1920 × 1080 team pages. It reports Chrome compositor draws per second, the 95th percentile and longest frame gaps, and gaps above 25 ms for each scene and screen. Short windows can vary by one frame. For separate visual captures, set `SHOTS` to an existing output directory. Keep screenshots separate from timing runs.
 
 On the actual TV computer, refresh all three pages, select full motion and press **D** on each display to check its browser frame timing. Press **D** again to hide it. Check the operating system’s output resolution and refresh rate separately. Browser measurements cannot verify HDMI output, TV processing or physical panel refresh.
+
+## Built-in TV browsers and separate displays
+
+Open the [board rehearsal](https://kulinich.tech/familyfeud/listen/display.html), [red rehearsal](https://kulinich.tech/familyfeud/listen/display.html?screen=red) or [blue rehearsal](https://kulinich.tech/familyfeud/listen/display.html?screen=blue) on the corresponding screen. These tests play sound and never join a game. Turn down the score monitors first.
+
+**Automatic** recognizes common TV browsers and uses silent 60 fps video for the six full-screen effects. On other browsers it keeps the original animated layers. Team names, points, sounds, card flips and game timing stay live. A larger screen gets 4K video automatically only when the browser reports smooth, power-efficient decoding. You can also select either resolution directly. If automatic detection misses a TV, try **TV video · 1080p60** first. This setting changes the effect footage alone.
+
+Wait for **6/6 ready** when using video. Play twice and watch the first X, the third X and the crown. Compare the reported video drops and sample gaps with what you see. Try 1080p60 if 4K pauses. Try **Browser animation** if the TV struggles with video. The choice is saved by screen in that browser. Reload the game page after changing it. The iPad's softer motion settings and system reduced motion still take priority.
+
+See [display measurements](DISPLAY-REVIEW.md) for test conditions and limitations.

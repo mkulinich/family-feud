@@ -10,15 +10,35 @@ let ctx,
   generation = 0;
 const timers = [],
   sources = [];
+let results = [];
+document.addEventListener("feud-playback", (e) => {
+  if (active) results.push(e.detail);
+});
+function advice() {
+  if (reduced.matches)
+    return "Reduced motion is on. This run used still artwork.";
+  if (
+    results.some(
+      (r) =>
+        r.sampleGap > 42 ||
+        r.dropped >= 3 ||
+        (r.total && r.dropped / r.total > 0.02),
+    )
+  )
+    return results.some((r) => r.height === 2160)
+      ? "Try 1080p60 on this screen and play again. The board and lettering keep their display resolution."
+      : "Try Browser animation and compare the strikes and win.";
+  return "Keep the setting that looks smoothest here. Reload this screen’s game page to use your selection.";
+}
 function finish(message) {
   if (!active) return;
-  active = false;
   generation++;
   timers.splice(0).forEach(clearTimeout);
   sources.splice(0).forEach((s) => s.stop());
   impact({}, "", null);
   const stats = meter(false);
-  result.textContent = message || stats;
+  active = false;
+  result.textContent = message || stats + "\n" + advice();
   document.body.classList.remove("running");
   stop.hidden = true;
   run.disabled = false;
@@ -38,6 +58,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => finish());
 run.onclick = async () => {
   if (active) return;
+  results = [];
   active = true;
   const id = ++generation;
   run.disabled = true;

@@ -16,12 +16,23 @@
         Play three strikes and a win with sound. The effects run directly in
         this browser. Your game stays untouched.
       </p>
+      <label class="effects-choice"
+        >Strike and win playback
+        <select id="effects">
+          <option value="auto">Automatic</option>
+          <option value="video">TV video · automatic resolution</option>
+          <option value="hd">TV video · 1080p60</option>
+          <option value="uhd">TV video · 4K60</option>
+          <option value="layers">Browser animation</option>
+        </select>
+        <span id="effects-status" role="status"></span>
+      </label>
       <button id="run">Play full screen</button>
       <p id="result" role="status"></p>
       <p class="hint">
-        Use your TV’s browser window. The meter estimates browser frame timing
-        and pixel dimensions. Check the actual output and refresh rate in your
-        computer’s display settings.
+        Run this on the TV itself. Wait for the clips to load before pressing
+        play. Watch for pauses, especially as the Xs land. Browser timing and
+        video drop counts cannot measure the panel directly.
       </p>
       <a href="./">Back to sound check</a>
     </main>

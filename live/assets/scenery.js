@@ -230,3 +230,41 @@ export function paintBeam(canvas, color, aspect) {
   g.fillStyle = falloff;
   g.fillRect(0, 0, aspect, 1);
 }
+
+// These soft pools and haze drift continuously. Bake the elliptical
+// gradients and floor mask together so the moving layer is a single texture.
+export function paintGlow(canvas, color, floor) {
+  canvas.width = 512;
+  canvas.height = floor ? 208 : 488;
+  const g = canvas.getContext("2d");
+  function spot(x, y, rx, ry, alpha) {
+    g.save();
+    g.translate(canvas.width * x, canvas.height * y);
+    g.scale(canvas.width * rx, canvas.height * ry);
+    const light = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, rgba(color, alpha));
+    light.addColorStop(1, rgba(color, 0));
+    g.fillStyle = light;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+  }
+  if (floor) {
+    spot(0.5, 0.22, 0.28, 0.9, 0.36);
+    spot(0.5, 0.23, 0.47, 0.1, 0.66);
+    const mask = g.createLinearGradient(0, 0, 0, canvas.height);
+    for (const [pos, c] of [
+      [0, "transparent"],
+      [0.14, "black"],
+      [0.8, "black"],
+      [1, "transparent"],
+    ])
+      mask.addColorStop(pos, c);
+    g.globalCompositeOperation = "destination-in";
+    g.fillStyle = mask;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+  } else {
+    // CSS farthest-corner ellipses, with the original fade stops.
+    spot(0.3, 0.35, 0.7 * Math.SQRT2 * 0.37, 0.65 * Math.SQRT2 * 0.37, 0.14);
+    spot(0.55, 0.55, 0.55 * Math.SQRT2 * 0.62, 0.55 * Math.SQRT2 * 0.62, 0.23);
+  }
+}
