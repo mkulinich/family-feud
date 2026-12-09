@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#081637" />
+    <title>Family Feud · Audience</title>
+    <link rel="stylesheet" href="vote.css" />
+  </head>
+  <body>
+    <main>
+      <header><b>FAMILY FEUD</b><span id="status">Audience</span></header>
+      <form id="join">
+        <small>PLAY ALONG</small>
+        <h1>Join the audience</h1>
+        <label
+          >Audience code<input
+            id="code"
+            maxlength="6"
+            required
+            placeholder="6 characters"
+            autocomplete="off"
+            autocapitalize="characters" /></label
+        ><button>Join survey</button>
+      </form>
+      <div id="live" hidden>
+        <div id="bar">
+          <span id="progress"></span><strong id="time"></strong>
+        </div>
+        <div id="questions"></div>
+        <a href="./">Change audience code</a>
+      </div>
+      <p id="notice" role="status"></p>
+    </main>
+    <script type="module" src="vote.js"></script>
+  </body>
+</html>

@@ -28,7 +28,7 @@ export function importDeck(csv) {
   for (const [q, a, p] of rows) {
     const name = str(q, 125),
       answer = str(a, 28);
-    check(/^\d{1,3}$/.test(p), "Points must be whole numbers.");
+    check(/^\d{1,6}$/.test(p), "Points must be whole numbers.");
     if (!groups.has(name)) groups.set(name, []);
     const list = groups.get(name);
     check(
@@ -36,7 +36,7 @@ export function importDeck(csv) {
         !list.some(([t]) => t.toLowerCase() === answer.toLowerCase()),
       "Use up to eight distinct answers per question.",
     );
-    list.push([answer, int(+p, 100)]);
+    list.push([answer, int(+p, 999999)]);
   }
   check(groups.size >= 1 && groups.size <= 80, "Use 1–80 questions.");
   return Array.from(groups, ([q, a]) => ({
@@ -280,7 +280,8 @@ export function act(s, { type: t, v }, now = Date.now()) {
       s.fast = null;
       return "final";
     case "fast": {
-      const bank = s.deck.length >= 5 ? s.deck.slice(-5) : starter.slice(-5);
+      const regular = s.deck.filter((q) => !q.survey);
+      const bank = regular.length >= 5 ? regular.slice(-5) : starter.slice(-5);
       s.phase = "fast";
       s.rules = -1;
       s.side = null;

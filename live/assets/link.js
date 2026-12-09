@@ -41,7 +41,15 @@ export async function awake() {
     await navigator.wakeLock?.request("screen");
   } catch {}
 }
-export function connect(id, role, render, status, count = () => {}) {
+export function connect(
+  id,
+  role,
+  render,
+  status,
+  count = () => {},
+  tally = () => {},
+  onError = () => {},
+) {
   let timer;
   function open() {
     clearTimeout(timer);
@@ -62,8 +70,12 @@ export function connect(id, role, render, status, count = () => {}) {
       const m = JSON.parse(e.data);
       if (m.now) offset = m.now - Date.now();
       if ((m.s || m.error) && $("console")) $("console").disabled = false;
-      if (m.error) notice(m.error);
-      if (m.count !== undefined) count(m.count);
+      if (m.error) {
+        notice(m.error);
+        onError(m.error);
+      }
+      if (m.tally) tally(m.tally);
+      if (m.count !== undefined) count(m.count, m.screens);
       if (m.s) {
         active = true;
         attempt = 0;

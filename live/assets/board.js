@@ -1,3 +1,4 @@
+import { surveyTV, totals } from "./audience-tv.js";
 import { $, esc, connect, send, awake, seconds, notice } from "./link.js";
 import { enable, music, cue } from "./sound.js";
 let state,
@@ -24,10 +25,17 @@ $("join").onsubmit = (e) => {
     notice("Audio unavailable. Check the browser sound settings."),
   );
   awake();
-  connect(id, "tv", render, (msg) => {
-    $("status").textContent = msg === "Live" ? "" : msg;
-    $("offline").textContent = state && msg !== "Live" ? msg : "";
-  });
+  connect(
+    id,
+    "tv",
+    render,
+    (msg) => {
+      $("status").textContent = msg === "Live" ? "" : msg;
+      $("offline").textContent = state && msg !== "Live" ? msg : "";
+    },
+    undefined,
+    totals,
+  );
 };
 let testing = false;
 $("test").onclick = () => {
@@ -57,7 +65,12 @@ document.addEventListener("keydown", (e) => {
     else document.documentElement.requestFullscreen?.();
     return;
   }
-  if (!locked && state.phase === "armed" && ["1", "2"].includes(e.key)) {
+  if (
+    $("survey").hidden &&
+    !locked &&
+    state.phase === "armed" &&
+    ["1", "2"].includes(e.key)
+  ) {
     e.preventDefault();
     locked = send("hit", +e.key - 1);
   }
@@ -124,7 +137,9 @@ function clock() {
   }
 }
 setInterval(clock, 120);
-function render({ s, cue: c }) {
+function render({ s, cue: c, survey }) {
+  surveyTV(survey);
+  s.survey = survey;
   const old = state;
   state = s;
   locked = false;

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Team score</title>
+    <link rel="stylesheet" href="../score/score.css" />
+  </head>
+  <body>
+    <form id="join">
+      <small id="which"></small>
+      <h1>Team scoreboard</h1>
+      <label
+        >Enter the TV room code from the iPad<input
+          id="code"
+          required
+          maxlength="8"
+          autocomplete="off"
+          autocapitalize="characters" /></label
+      ><button>Open scoreboard</button>
+      <p>Press F for full screen. Press R to change rooms.</p>
+    </form>
+    <main id="screen" hidden>
+      <div class="frame">
+        <div id="round"></div>
+        <h1 id="name"></h1>
+        <strong id="score"></strong>
+        <div id="turn"></div>
+      </div>
+    </main>
+    <div id="status"></div>
+    <div id="notice"></div>
+    <script type="module" src="../score/score.js"></script>
+  </body>
+</html>

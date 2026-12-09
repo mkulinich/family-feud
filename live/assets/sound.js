@@ -176,19 +176,23 @@ export function cue(c) {
   else if (c === "arm") tones([494, 740], 0.08);
   else if (c === "round") tones([392, 494, 587, 784], 0.14, "triangle");
   else if (c === "turn") tones([440, 554], 0.06);
-  else if (c === "end" || c === "zero")
+  else if (c === "pollEnd" || c === "end" || c === "zero")
     tones([330, 247, 196], 0.19, "triangle");
 }
 export function music(s) {
   last = s;
   if (!audioCtx) return;
   const t = audioCtx.currentTime,
-    f = s.fast,
+    f = s.survey?.display
+      ? s.survey.phase === "open"
+        ? s.survey
+        : null
+      : s.fast,
     sec = f ? seconds(f) : 0;
   masterGain.gain.setTargetAtTime(s.muted ? 0 : s.volume / 100, t, 0.025);
   if (f?.until && sec !== clock) {
     if (sec <= 5 && sec > 0) tones([880], 0.085);
-    if (!sec) tones([196, 147], 0.42, "triangle");
+    if (!sec && !s.survey?.display) tones([196, 147], 0.42, "triangle");
   }
   clock = f?.until ? sec : -1;
   const next =
@@ -196,13 +200,17 @@ export function music(s) {
       ? ""
       : s.music === "theme"
         ? "theme"
-        : f?.until && sec
-          ? "clock"
-          : s.phase === "intro" ||
-              s.phase === "final" ||
-              (f?.done && f.total >= 200)
-            ? "theme"
-            : "";
+        : s.survey?.display
+          ? s.survey.phase === "open" && sec
+            ? "clock"
+            : ""
+          : f?.until && sec
+            ? "clock"
+            : s.phase === "intro" ||
+                s.phase === "final" ||
+                (f?.done && f.total >= 200)
+              ? "theme"
+              : "";
   if (next !== bed) {
     if (playing) {
       playing.g.gain.setTargetAtTime(0, t, 0.16);

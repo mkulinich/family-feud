@@ -8,6 +8,25 @@
 6. The third strike switches to a steal. A correct steal adds its value to the bank. A miss gives the defending team the bank. Reveal remaining answers after scoring without changing the total. Use **Undo** or the overrides for corrections. The default multipliers are 1, 1, 2, then 3. The host decides when to crown the winner. For a tie, choose an unused question and **Sudden death**. Only the top answer wins.
 7. In Fast Money, read the five prompts. The clocks are 20 and 25 seconds. Write down answers while hosting or enter them afterward. Exact matches fill scores. For synonyms, use the survey list or adjust points. Save before revealing answers and points one tap at a time. Hide the board before bringing in player two. Use the duplicate sound to request a replacement. The combined goal is 200.
 
+## Run a live audience survey
+
+1. Refresh the host and main TV pages after an update. Open **Audience** on the iPad and tap **Show audience QR on TV**. People scan it once or visit [Vote](https://kulinich.tech/familyfeud/vote/) and enter the six-character audience code. Keep the eight-character TV code with the production team.
+2. Enter one to ten questions. Each can accept a typed answer or a vote from 2–20 choices, one choice per line. Set the shared deadline in seconds, from 1 to 3600. It defaults to 120. Let people join first, then tap **Send to audience**. Their phones update automatically.
+3. The TV shows the QR, time and participation counts. Prompts stay on phones so contestants can wait for the host. For one question you can also put the prompt on TV. Keep contestants away from the audience link if the question must be a surprise.
+4. Each browser can submit once per question. A separate browser or device can submit again. No names or accounts are needed. The server rejects late answers even if a phone clock is wrong. You can close early. Closing happens automatically if the iPad sleeps.
+5. Review results privately. Case, extra spaces and common trailing punctuation are grouped. To combine “car” and “automobile,” give both rows the same label. Correct spelling, clear a label or tap **Exclude** to remove an entry. Review edits stay in the current host tab until publication.
+6. Each accepted response is one base point. The eight largest groups make the board, with earlier submissions winning ties. Exclusions and combinations recalculate the ranking. Empty questions are skipped. For example, 12 “car” and 5 “automobile” votes become 17 points after merging, or 34 in a double round. Choose 1× on the host to keep raw scores.
+7. Tap **Save and play first board** or **Save boards for later**. The audience screen clears. Read the prompt, arm the buzzers and run the usual face-off. Unplayed audience questions come first in the next-question selector. Phones can remain open for the next survey. The original Fast Money set stays in place.
+8. Saving or discarding clears individual submissions from the active ballot table. Saved ranked questions stay in the room deck. Export the deck before replacing it. CSV exports contain question, answer and points only, so reimported questions follow the normal deck rules.
+
+## Connect the two team monitors
+
+Use three independent browser windows. The [main TV](https://kulinich.tech/familyfeud/) plays audio and accepts USB buzzers. Open the [red score display](https://kulinich.tech/familyfeud/red/) on one monitor and the [blue score display](https://kulinich.tech/familyfeud/blue/) on the other. Enter the same eight-character TV room code on all three. The iPad room dialog also has direct links. The host header counts connected displays and audience browsers.
+
+Use extended desktop mode if all screens share a Mac. A simple HDMI splitter duplicates the same picture. If the computer cannot drive three independent displays, another internet-connected computer or browser device can run either score page. The score displays are silent and follow team names, scores, turns, steals, wins, corrections and undo. They receive no answer list.
+
+Press **F** in each display for full screen. On a single computer, click back into the main TV window so the USB buzzers reach it. Press **R** on a score display to change rooms.
+
 ## Buy two buttons
 
 Order two [ESL Monster USB Buttons, SKU MCESL100](https://esl-buzzer-game-systems.com/shop/e/Monster-USB-Button-p533816544). The store listed $99 each on December 8, 2026. Choose red with keystroke 1 and blue with keystroke 2. Choose the LED that lights on press and turn flicker off. Both connect to the TV computer. Allow for a hub or adapters if needed. Each includes a 3 m cable. No custom electronics or separate lockout software is needed.
@@ -22,7 +41,7 @@ The hosted game needs internet on both devices. They can use different networks.
 
 From this directory run `npm ci`, then `npm run dev -- --port 8797`. Open `http://localhost:8797/familyfeud/host/` and `http://localhost:8797/familyfeud/`. Local development uses separate local storage. The original root Node server is independent of this edition.
 
-Run `npm test` for rules. With Playwright Chromium and WebKit installed, run `npm run browser` and `node test/setup.js` for separate host and TV sessions. Set BASE to a deployed URL ending in /familyfeud/ to rehearse in fresh rooms. CHROME_BIN can override the Chromium executable.
+Run `npm test` for rules. With Playwright Chromium and WebKit installed, run `npm run browser`, `npm run survey` and `node test/setup.js` for separate host and TV sessions. Set BASE to a deployed URL ending in /familyfeud/ to rehearse in fresh rooms. CHROME_BIN can override the Chromium executable. Run `npm run crowd` against localhost port 8797 for a 100-voter rehearsal with the host disconnected. The QR encoder in assets/qr.js is the MIT-licensed qrcode-generator module by Kazuhiko Arase, copied from the pinned npm dependency for local delivery.
 
 Cloudflare Worker `kulinich-family-feud` handles only /familyfeud and /familyfeud/* on kulinich.tech. Each room uses a SQLite-backed Durable Object with WebSockets, saved state and up to 32 undo steps. The Worker sends a filtered board to TVs. Deploy from here with `secret run -e CLOUDFLARE_API_TOKEN="Cloudflare - API Token - Kulinich" -- npm run deploy` using the Kulinich account. No Pages deployment is required.
 

@@ -2,6 +2,8 @@
 
 Open the [iPad host](https://kulinich.tech/familyfeud/host/) and [TV board](https://kulinich.tech/familyfeud/). See the [show guide](live/README.md) for setup, buying buzzers, game rules, tests and deployment. The deployed application lives in `live/`. It builds on Conrad Chu’s MIT-licensed board at commit `03a9d89`. The original local application and its instructions remain below.
 
+For audience participation, use **Audience** on the iPad to show the voting QR. The two silent team displays are [Red](https://kulinich.tech/familyfeud/red/) and [Blue](https://kulinich.tech/familyfeud/blue/). Both use the TV room code.
+
 ![Live board](live/previews/board.png)
 
 ## Original local edition

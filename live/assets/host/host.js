@@ -1,3 +1,11 @@
+import {
+  updateSurvey,
+  updateTotals,
+  tickSurvey,
+  surveys,
+  afterSurveyDraw,
+} from "./surveys.js";
+let surveyScreen = false;
 import { $, esc, connect, send, awake, seconds, notice } from "../link.js";
 let id,
   s,
@@ -62,6 +70,8 @@ function start(code, fresh = false) {
   $("room").hidden = false;
   $("room").textContent = id;
   $("big").textContent = id;
+  for (const role of ["red", "blue"])
+    $(role + "Link").href = "../" + role + "/?room=" + id;
   if (fresh) $("pair").showModal();
   connect(
     id,
@@ -69,6 +79,13 @@ function start(code, fresh = false) {
     (m) => {
       const prev = s;
       s = m.s;
+      if (prev && s.deck.length > prev.deck.length && s.deck.at(-1).survey) {
+        tab = "show";
+        next = prev.deck.length;
+        notice("Audience boards saved in Next question");
+      }
+      surveyScreen = !!m.survey?.display;
+      updateSurvey(m.survey, s.phase, draw);
       canUndo = m.undo;
       if (
         prev &&
@@ -91,7 +108,18 @@ function start(code, fresh = false) {
       $("status").textContent = msg;
       $("status").className = live ? "" : "bad";
     },
-    (n) => ($("count").textContent = n + " TV" + (n === 1 ? "" : "s")),
+    (n, screens = [0, 0, 0]) => {
+      $("count").textContent =
+        n +
+        " TV · " +
+        screens[0] +
+        " red · " +
+        screens[1] +
+        " blue · " +
+        screens[2] +
+        " audience";
+    },
+    updateTotals,
   );
 }
 $("room").onclick = () => $("pair").showModal();
@@ -130,7 +158,8 @@ function scores() {
 }
 function choose() {
   if (next === undefined) {
-    next = s.deck.findIndex((_, i) => !s.used.includes(i));
+    next = s.deck.findIndex((q, i) => q.survey && !s.used.includes(i));
+    if (next < 0) next = s.deck.findIndex((_, i) => !s.used.includes(i));
     if (next < 0) next = 0;
   }
   return (
@@ -144,6 +173,7 @@ function choose() {
           (i === next ? "selected" : "") +
           ">" +
           (s.used.includes(i) ? "✓ " : "") +
+          (q.survey ? "Audience · " : "") +
           (i + 1) +
           ". " +
           esc(q.q) +
@@ -470,14 +500,25 @@ function draw() {
     .forEach((el) => el.classList.toggle("active", tab === el.dataset.tab));
   $("undo").disabled = !canUndo;
   $("body").innerHTML =
+    (surveyScreen && tab !== "survey"
+      ? '<button class="wide gold" data-tab="survey">Audience screen is on TV · Manage survey</button>'
+      : "") +
     (s.rules >= 0
       ? b("rules", "Instructions on TV · Return to board", -1, "wide gold")
       : "") +
     (s.muted ? b("mute", "TV muted · Unmute", "", "wide") : "") +
-    (tab === "show" ? show() : tab === "setup" ? setup() : sound());
+    (tab === "survey"
+      ? surveys()
+      : tab === "show"
+        ? show()
+        : tab === "setup"
+          ? setup()
+          : sound());
+  if (tab === "survey") afterSurveyDraw();
   tick();
 }
 function tick() {
+  tickSurvey();
   if ($("clock") && s.fast) $("clock").textContent = seconds(s.fast) + " s";
 }
 setInterval(tick, 150);

@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { act, initial, audience } from "./game.js";
+import { makePoll, ballot, boards, publicPoll } from "./polls.js";
 const base = "/familyfeud/",
   alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const fail = (message, status = 400) => new Response(message, { status });
@@ -14,7 +15,10 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url),
       path = u.pathname;
-    if (path === "/familyfeud" || path === base + "host")
+    if (
+      path === "/familyfeud" ||
+      ["host", "vote", "red", "blue"].some((x) => path === base + x)
+    )
       return Response.redirect(u.origin + path + "/" + u.search, 302);
     if (!path.startsWith(base)) return fail("Missing", 404);
     let file = path.slice(base.length);
@@ -28,6 +32,14 @@ export default {
               (n) => alphabet[n % 32],
             ).join("")
           : file.slice(5);
+      if (!create && u.searchParams.get("role") === "vote") {
+        if (!/^[A-Z2-9]{6}$/.test(id) || req.method !== "GET")
+          return fail("Check the audience code.");
+        const target = await env.ROOM.getByName("audience:" + id).lookup();
+        if (!target) return fail("Unknown audience code", 404);
+        u.pathname = "/" + target;
+        return env.ROOM.getByName(target).fetch(new Request(u, req));
+      }
       if (!/^[A-Z2-9]{8}$/.test(id)) return fail("Check the room code.");
       if (
         (create && req.method !== "POST") ||
@@ -37,7 +49,8 @@ export default {
       u.pathname = "/" + id;
       return env.ROOM.getByName(id).fetch(new Request(u, req));
     }
-    if (!file || file === "host/") file += "index.html";
+    if (file === "red/" || file === "blue/") file = "score/index.html";
+    if (!file || file === "host/" || file === "vote/") file += "index.html";
     u.pathname = "/" + file;
     const res = await env.ASSETS.fetch(new Request(u, req)),
       out = new Response(res.body, res);
@@ -60,6 +73,36 @@ export class Room extends DurableObject {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS game (id INTEGER PRIMARY KEY, data TEXT)",
     );
+  }
+  // Public audience codes resolve only to the voting socket. Never share a TV code with voters.
+  async lookup() {
+    return (await this.ctx.storage.get("target")) || null;
+  }
+  async reserve(id) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const current = await this.lookup();
+      if (current && current !== id) return false;
+      await this.ctx.storage.put("target", id);
+      return true;
+    });
+  }
+  async ensureCode(id) {
+    if (this.read().code) return;
+    for (let i = 0; i < 5; i++) {
+      const code = Array.from(
+        crypto.getRandomValues(new Uint8Array(6)),
+        (n) => alphabet[n % 32],
+      ).join("");
+      if (await this.env.ROOM.getByName("audience:" + code).reserve(id)) {
+        const d = this.read();
+        if (!d.code) {
+          d.code = code;
+          this.write(d);
+        }
+        return;
+      }
+    }
+    throw Error("Could not allocate audience code.");
   }
   read() {
     return JSON.parse(
@@ -113,9 +156,13 @@ export class Room extends DurableObject {
       return fail("Use the browser that created this room.", 403);
     if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket")
       return fail("WebSocket required", 426);
+    const role = u.searchParams.get("role") || "tv";
+    if (!["host", "tv", "red", "blue", "vote"].includes(role))
+      return fail("Unknown screen");
+    if (host) await this.ensureCode(id);
     const [client, ws] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(ws, [host ? "host" : "tv"]);
-    this.send(ws, d);
+    this.ctx.acceptWebSocket(ws, [role]);
+    this.send(ws, this.read());
     this.presence();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -126,17 +173,93 @@ export class Room extends DurableObject {
     const count = this.ctx
       .getWebSockets("tv")
       .filter((x) => x.readyState === 1).length;
-    for (const w of this.ctx.getWebSockets("host")) this.push(w, { count });
+    for (const w of this.ctx.getWebSockets("host"))
+      this.push(w, {
+        count,
+        screens: ["red", "blue", "vote"].map(
+          (role) =>
+            this.ctx.getWebSockets(role).filter((x) => x.readyState === 1)
+              .length,
+        ),
+      });
   }
   push(ws, msg) {
     try {
       ws.send(JSON.stringify(msg));
     } catch {}
   }
+  totals() {
+    return this.sql
+      .exec(
+        "SELECT count(*) AS answers,count(DISTINCT person) AS people FROM votes",
+      )
+      .one();
+  }
+  results(p) {
+    const list = p.questions.map(() => []);
+    for (const r of this.sql.exec(
+      "SELECT question,min(rowid) AS id,answer AS label,count(*) AS count FROM votes GROUP BY question,canonical ORDER BY count DESC,id",
+    ))
+      list[r.question].push(r);
+    return list;
+  }
+  received(ws) {
+    const person = ws.deserializeAttachment()?.person;
+    return person
+      ? this.sql
+          .exec("SELECT question FROM votes WHERE person=?", person)
+          .toArray()
+          .map((r) => r.question)
+      : [];
+  }
   send(ws, d, cue = "") {
+    const role = this.ctx.getTags(ws)[0],
+      p = d.poll,
+      info = publicPoll(p, d.code);
+    if (role === "vote")
+      return this.push(ws, {
+        s: {
+          phase: info.phase,
+          id: info.id,
+          until: info.until,
+          questions: p?.phase === "open" ? p.questions : [],
+          received: p?.id ? this.received(ws) : [],
+        },
+        now: Date.now(),
+      });
+    if (role === "red" || role === "blue") {
+      const i = role === "red" ? 0 : 1,
+        g = d.s;
+      return this.push(ws, {
+        s: {
+          name: g.names[i],
+          score: g.scores[i],
+          phase: g.phase,
+          n: g.n,
+          active: g.side === i,
+          winner: g.winner === i,
+          strikes: g.strikes,
+          poll: info.display ? info.phase : null,
+        },
+        cue,
+        now: Date.now(),
+      });
+    }
+    const totals = p?.id ? this.totals() : { answers: 0, people: 0 };
+    const survey =
+      role === "host"
+        ? {
+            ...info,
+            ...p,
+            totals,
+            rows: p?.phase === "review" ? this.results(p) : [],
+          }
+        : { ...info, totals };
+
     const host = this.host(ws);
     this.push(ws, {
       s: host ? d.s : audience(d.s),
+      survey,
       undo: host && !!d.undo.length,
       rev: d.rev,
       arm: d.arm ?? 0,
@@ -150,14 +273,115 @@ export class Room extends DurableObject {
     } catch {}
     this.presence();
   }
+  broadcast(d, cue = "", phones = false) {
+    for (const w of this.ctx.getWebSockets())
+      if (phones || this.ctx.getTags(w)[0] !== "vote") this.send(w, d, cue);
+  }
+  closePoll(d) {
+    if (d.poll?.phase !== "open") return;
+    d.poll.phase = "review";
+    d.rev++;
+    this.write(d);
+    this.broadcast(d, "pollEnd", true);
+  }
+  async alarm() {
+    const d = this.read();
+    if (d?.poll?.phase === "open") {
+      if (Date.now() >= d.poll.until) this.closePoll(d);
+      else await this.ctx.storage.setAlarm(d.poll.until);
+    }
+  }
+  vote(ws, d, cmd) {
+    if (
+      cmd.type === "identify" &&
+      typeof cmd.v === "string" &&
+      /^[a-f0-9-]{36}$/.test(cmd.v)
+    ) {
+      ws.serializeAttachment({ person: cmd.v });
+      return this.send(ws, d);
+    }
+    const person = ws.deserializeAttachment()?.person;
+    if (!person || cmd.type !== "vote") throw Error("Join the audience first.");
+    const [i, k, a] = ballot(d.poll, cmd.v);
+    const inserted = this.sql.exec(
+      "INSERT OR IGNORE INTO votes VALUES(?,?,?,?)",
+      person,
+      i,
+      k,
+      a,
+    ).rowsWritten;
+    this.send(ws, d);
+    if (!inserted) return;
+    const tally = this.totals();
+    for (const role of ["host", "tv"])
+      for (const w of this.ctx.getWebSockets(role)) this.push(w, { tally });
+  }
+  survey(d, cmd) {
+    const p = d.poll,
+      t = cmd.type,
+      v = cmd.v;
+    if (t === "pollClose") {
+      if (p?.phase !== "open") throw Error("Already closed.");
+      return this.closePoll(d);
+    }
+    if (t === "pollDisplay") {
+      d.poll = { ...(p || { phase: "waiting" }), display: !!v };
+    } else if (t === "pollOpen") {
+      if (p?.id) throw Error("Save or discard the previous survey first.");
+      if (!["intro", "won", "final", "ready"].includes(d.s.phase))
+        throw Error("Finish this round before sending a survey.");
+      d.poll = makePoll(v);
+      this.sql.exec(
+        "CREATE TABLE IF NOT EXISTS votes(person TEXT,question INTEGER,canonical TEXT,answer TEXT,PRIMARY KEY(person,question))",
+      );
+      this.sql.exec("DELETE FROM votes");
+      this.ctx.storage.setAlarm(d.poll.until);
+    } else if (t === "pollPublish" || t === "pollDiscard") {
+      if (!p?.id) throw Error("No pending survey.");
+      if (t === "pollPublish") {
+        const added = boards(p, this.results(p), v.edits || {}),
+          first = d.s.deck.length;
+        if (v.play && !["intro", "won", "final", "ready"].includes(d.s.phase))
+          throw Error("Finish the current round or save for later.");
+        d.s.deck.push(...added);
+        if (v.play) {
+          const { deck, ...before } = structuredClone(d.s);
+          d.undo.push(before);
+          d.undo = d.undo.slice(-32);
+          act(d.s, { type: "start", v: first });
+        }
+      }
+      this.sql.exec("DELETE FROM votes");
+      this.ctx.storage.deleteAlarm();
+      d.poll = null;
+    } else throw Error("Unknown survey action.");
+    d.rev++;
+    this.write(d);
+    this.broadcast(
+      d,
+      t === "pollPublish" && v.play ? "round" : t === "pollOpen" ? "turn" : "",
+      true,
+    );
+  }
   webSocketMessage(ws, data) {
     try {
-      if (data === "ping") return this.push(ws, { now: Date.now() });
+      if (data === "ping") {
+        // The alarm closes unattended surveys. A connected host can also finish a delayed alarm.
+        if (this.host(ws)) {
+          const d = this.read();
+          if (d?.poll?.phase === "open" && Date.now() >= d.poll.until)
+            this.closePoll(d);
+        }
+        return this.push(ws, { now: Date.now() });
+      }
       if (typeof data !== "string" || data.length > 90000)
         throw Error("Message too large.");
       const cmd = JSON.parse(data),
         d = this.read();
-      if (!this.host(ws) && cmd.type !== "hit") throw Error("Host only.");
+      const role = this.ctx.getTags(ws)[0];
+      if (role === "vote") return this.vote(ws, d, cmd);
+      if (!this.host(ws) && !(role === "tv" && cmd.type === "hit"))
+        throw Error("Host only.");
       // A host can show the question while a valid buzz is in flight. Only accept it within the same arming.
       const sameArm =
         cmd.type === "hit" && d.s.phase === "armed" && cmd.arm === d.arm;
@@ -165,6 +389,9 @@ export class Room extends DurableObject {
         this.send(ws, d);
         throw Error("Board changed. Check the current play.");
       }
+      if (cmd.type?.startsWith("poll")) return this.survey(d, cmd);
+      if (d.poll?.display && !["mute", "music", "volume"].includes(cmd.type))
+        throw Error("Hide the audience screen before continuing the game.");
       let cue = "";
       if (cmd.type === "undo") {
         if (!d.undo.length) throw Error("Nothing to undo.");
@@ -181,7 +408,7 @@ export class Room extends DurableObject {
       d.rev++;
       if (cmd.type === "arm" || cmd.type === "undo") d.arm = d.rev;
       this.write(d);
-      for (const w of this.ctx.getWebSockets()) this.send(w, d, cue);
+      this.broadcast(d, cue);
     } catch (e) {
       this.push(ws, { error: e.message });
     }

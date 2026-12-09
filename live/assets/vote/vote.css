@@ -1,0 +1,131 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 40% 0%, #173777, transparent 65%), #081329;
+  color: white;
+  font:
+    17px/1.45 system-ui,
+    sans-serif;
+  min-height: 100vh;
+}
+main {
+  max-width: 590px;
+  margin: auto;
+  padding: 20px 18px 56px;
+}
+header,
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  padding: 6px 0 22px;
+}
+header b,
+small {
+  color: #ffcf65;
+  letter-spacing: 0.12em;
+  font-weight: 850;
+}
+header span,
+#progress {
+  font-size: 14px;
+  color: #cbdcff;
+}
+form,
+section {
+  padding: 22px;
+  border-radius: 18px;
+  background: #102349;
+  border: 1px solid #405e94;
+  margin-bottom: 16px;
+  box-shadow: 0 12px 30px #02061755;
+}
+h1,
+h2 {
+  line-height: 1.18;
+  margin: 10px 0 22px;
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 25px;
+}
+input,
+button,
+.choice {
+  width: 100%;
+  display: block;
+  border-radius: 11px;
+  border: 1px solid #6383b7;
+  background: #091931;
+  padding: 15px;
+  color: white;
+  font: inherit;
+  margin: 10px 0;
+}
+#code {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+button {
+  font-weight: 800;
+  color: #191e32;
+  background: linear-gradient(#ffe191, #ffb431);
+  border-color: #ffcf65;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.choice input {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  margin: 0;
+  accent-color: #ffbf48;
+}
+.choice:has(:checked) {
+  border-color: #ffcc65;
+  background: #2c4268;
+}
+#bar {
+  position: sticky;
+  top: 0;
+  background: #091732f7;
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+}
+#time {
+  font: 800 29px system-ui;
+  font-variant-numeric: tabular-nums;
+  color: #ffcf65;
+}
+.ok {
+  color: #81f3c0;
+}
+a,
+p {
+  color: #c6d6ef;
+}
+#notice:not(:empty) {
+  position: fixed;
+  bottom: 12px;
+  background: #ffdf95;
+  color: #191e32;
+  padding: 14px;
+  border-radius: 10px;
+  max-width: 90vw;
+}
