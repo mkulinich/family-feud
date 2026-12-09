@@ -1,4 +1,5 @@
 import { chromium, webkit } from "playwright";
+import { traceAudio } from "./audio-trace.js";
 import assert from "node:assert/strict";
 const base = process.env.BASE || "http://localhost:8797/familyfeud/";
 const browser = process.env.WEBKIT
@@ -12,17 +13,7 @@ try {
     p.setDefaultTimeout(12000);
     p.on("pageerror", (e) => errors.push(e.message));
   }
-  await t.addInitScript(() => {
-    window.audio = [];
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      window.audio.push([
-        this.buffer.duration,
-        args[0] - this.context.currentTime,
-      ]);
-      return start.apply(this, args);
-    };
-  });
+  await t.addInitScript(traceAudio);
   await h.goto(base + "host/");
   await h.click("#create");
   const code = h.locator("#big").filter({ hasText: /[A-Z2-9]{8}/ });
@@ -38,8 +29,10 @@ try {
   );
   await h.click("#close");
   await t.locator("#join button").first().click();
-  await t.waitForFunction(() =>
-    window.audio.some(([d]) => Math.abs(d - 45) < 0.06),
+  await t.waitForFunction(
+    () =>
+      window.decoded.length === 18 &&
+      window.audio.some((e) => e.key === "theme"),
   );
   const act = (k, v) =>
     h
@@ -142,12 +135,20 @@ try {
   assert(await t.isHidden("#strikes"));
   assert.equal(await t.innerText("#pot"), "120");
   const sounds = await t.evaluate(() => window.audio);
-  const events = (duration) =>
-    sounds.filter(([d]) => Math.abs(d - duration) < 0.06);
-  assert.equal(events(1.5).length, 5, JSON.stringify(sounds));
-  assert.ok(events(6.5625).some(([, delay]) => delay > 1));
-  assert.ok(events(6.5625).some(([, delay]) => delay > 0.25 && delay < 0.4));
-  for (const d of [2.8125, 1.875]) assert.ok(events(d).length);
+  const events = (key) => sounds.filter((e) => e.key === key);
+  assert.deepEqual(
+    sounds.filter((e) => e.key.startsWith("strike")).map((e) => e.key),
+    ["strike", "strike", "strike2", "strike3", "strike"],
+  );
+  assert.deepEqual(
+    sounds.filter((e) => ["top", "correct"].includes(e.key)).map((e) => e.key),
+    ["top", "correct", "correct", "top"],
+  );
+  assert.ok(events("victory").some((e) => e.delay > 1));
+  assert.ok(events("victory").some((e) => e.delay > 0.25 && e.delay < 0.4));
+  assert.ok(events("steal").some((e) => e.delay > 1.55 && e.delay < 1.7));
+  assert.ok(events("play").some((e) => e.loop));
+  for (const key of ["round", "arm", "buzz"]) assert.ok(events(key).length);
   assert.deepEqual(errors, []);
   console.log(
     "Face-off miss, 1/2/3 visible Xs, persistent tally, failed steal, Undo, successful steal, buzzer and delayed fanfares passed.",

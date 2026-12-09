@@ -1,284 +1,233 @@
-// Bell and strike synthesis adapted from Conrad Chu. See LICENSE.txt.
-function playRevealSynth() {
-  const t = audioCtx.currentTime;
-  const fundamental = 880; // A5 — bright ding range
-
-  // Master envelope for the ding
-  const out = audioCtx.createGain();
-  out.gain.setValueAtTime(0, t);
-  out.gain.linearRampToValueAtTime(0.45, t + 0.005);
-  out.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
-  out.connect(masterGain);
-
-  // Bell partials — fundamental + inharmonic upper partial (church-bell style)
-  [
-    { f: fundamental, type: "sine", gain: 0.7 },
-    { f: fundamental * 2.76, type: "sine", gain: 0.25 },
-    { f: fundamental * 5.4, type: "triangle", gain: 0.08 },
-  ].forEach(({ f, type, gain }) => {
-    const osc = audioCtx.createOscillator();
-    osc.type = type;
-    osc.frequency.value = f;
-    const g = audioCtx.createGain();
-    g.gain.value = gain;
-    osc.connect(g).connect(out);
-    osc.start(t);
-    osc.stop(t + 1.5);
-  });
-
-  // Tiny attack click for punch
-  const clickOsc = audioCtx.createOscillator();
-  clickOsc.type = "square";
-  clickOsc.frequency.value = 1760;
-  const clickGain = audioCtx.createGain();
-  clickGain.gain.setValueAtTime(0.18, t);
-  clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-  clickOsc.connect(clickGain).connect(masterGain);
-  clickOsc.start(t);
-  clickOsc.stop(t + 0.05);
-}
-
-// Emergency fallback if a miss arrives before the buzzer recording has decoded.
-function playStrikeSynth() {
-  const t = audioCtx.currentTime;
-  const dur = 0.55;
-
-  // Master envelope
-  const out = audioCtx.createGain();
-  out.gain.setValueAtTime(0, t);
-  out.gain.linearRampToValueAtTime(0.5, t + 0.012);
-  out.gain.linearRampToValueAtTime(0.5, t + dur - 0.08);
-  out.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  out.connect(masterGain);
-
-  // Resonant bandpass for nasal honk
-  const bp = audioCtx.createBiquadFilter();
-  bp.type = "bandpass";
-  bp.frequency.value = 800;
-  bp.Q.value = 3.5;
-  bp.connect(out);
-
-  // Two detuned oscillators (saw + square) at ~200Hz with slight downward pitch slide
-  const osc1 = audioCtx.createOscillator();
-  osc1.type = "sawtooth";
-  osc1.frequency.setValueAtTime(210, t);
-  osc1.frequency.linearRampToValueAtTime(190, t + dur);
-
-  const osc2 = audioCtx.createOscillator();
-  osc2.type = "square";
-  osc2.frequency.setValueAtTime(211, t); // ~1Hz detune for thickness
-  osc2.frequency.linearRampToValueAtTime(189, t + dur);
-
-  const oscGain1 = audioCtx.createGain();
-  oscGain1.gain.value = 0.55;
-  const oscGain2 = audioCtx.createGain();
-  oscGain2.gain.value = 0.4;
-
-  osc1.connect(oscGain1).connect(bp);
-  osc2.connect(oscGain2).connect(bp);
-  osc1.start(t);
-  osc1.stop(t + dur);
-  osc2.start(t);
-  osc2.stop(t + dur);
-
-  // Noise transient at the attack for the "BLAT" punch
-  const noiseDur = 0.06;
-  const noiseBuf = audioCtx.createBuffer(
-    1,
-    audioCtx.sampleRate * noiseDur,
-    audioCtx.sampleRate,
-  );
-  const noiseData = noiseBuf.getChannelData(0);
-  for (let i = 0; i < noiseData.length; i++)
-    noiseData[i] = (Math.random() * 2 - 1) * (1 - i / noiseData.length);
-  const noiseSrc = audioCtx.createBufferSource();
-  noiseSrc.buffer = noiseBuf;
-  const noiseFilter = audioCtx.createBiquadFilter();
-  noiseFilter.type = "bandpass";
-  noiseFilter.frequency.value = 1200;
-  noiseFilter.Q.value = 1;
-  const noiseGain = audioCtx.createGain();
-  noiseGain.gain.value = 0.4;
-  noiseSrc.connect(noiseFilter).connect(noiseGain).connect(masterGain);
-  noiseSrc.start(t);
-}
-
 import { notice, seconds } from "./link.js";
-let audioCtx,
-  masterGain,
-  tracks = {},
-  bed = "",
+
+// All sound comes from the TV. Decode once, then schedule on the audio clock
+// so a reveal or buzz never has to fetch a file in the middle of a round.
+const files = [
+  "correct",
+  "top",
+  "strike",
+  "buzz",
+  "arm",
+  "round",
+  "strike2",
+  "strike3",
+  "victory",
+  "steal",
+  "turn",
+  "duplicate",
+  "tick",
+  "end",
+  "zero",
+  "play",
+  "theme",
+  "clock",
+];
+const tracks = new Map();
+let ctx,
+  master,
   last,
+  bed,
+  musicHit,
+  effect,
   clock = -1,
-  duck = 0;
+  quietUntil = 0;
 export async function enable(file) {
-  if (audioCtx) {
-    await audioCtx.resume();
-    return;
-  }
-  audioCtx = new AudioContext();
-  masterGain = audioCtx.createGain();
-  const safety = audioCtx.createDynamicsCompressor();
+  if (ctx) return ctx.resume();
+  ctx = new AudioContext();
+  master = ctx.createGain();
+  const safety = ctx.createDynamicsCompressor();
   safety.threshold.value = -4;
   safety.knee.value = 2;
   safety.ratio.value = 12;
   safety.attack.value = 0.002;
   safety.release.value = 0.12;
-  masterGain.connect(safety).connect(audioCtx.destination);
-  await audioCtx.resume();
+  master.connect(safety).connect(ctx.destination);
+  await ctx.resume();
   await Promise.all(
-    ["strike", "buzz", "round", "victory", "theme", "clock"].map(async (k) => {
+    files.map(async (key) => {
       try {
-        let bytes =
-          k === "theme" && file
-            ? await file.arrayBuffer()
-            : await (await fetch(k + ".mp3")).arrayBuffer();
-        tracks[k] = await audioCtx.decodeAudioData(bytes);
+        const source =
+          key === "theme" && file ? file : await fetch(key + ".mp3");
+        if (source.ok === false) throw Error("Audio unavailable");
+        tracks.set(key, await ctx.decodeAudioData(await source.arrayBuffer()));
         if (last) music(last);
       } catch {
-        notice("Could not load " + k + " audio. Reload to try again.");
+        notice("Could not load " + key + " audio. Reload to try again.");
       }
     }),
   );
 }
-let playing;
-function sample(k, loop = false, delay = 0, level = 1) {
-  if (!tracks[k]) return;
-  const src = audioCtx.createBufferSource(),
-    g = audioCtx.createGain();
-  src.buffer = tracks[k];
+function sample(key, level = 1, delay = 0, loop = false) {
+  const buffer = tracks.get(key);
+  if (!buffer) return null;
+  const src = ctx.createBufferSource(),
+    gain = ctx.createGain();
+  src.buffer = buffer;
   src.loop = loop;
-  src.connect(g).connect(masterGain);
-  g.gain.value = level;
-  src.start(audioCtx.currentTime + delay);
-  return { src, g };
+  gain.gain.value = level;
+  src.connect(gain).connect(master);
+  const start = ctx.currentTime + delay;
+  src.start(start);
+  return { key, src, gain, end: start + buffer.duration };
 }
-function tones(notes, d = 0.12, w = "sine") {
-  notes.forEach((hz, i) => {
-    const o = audioCtx.createOscillator(),
-      g = audioCtx.createGain(),
-      t = audioCtx.currentTime + i * d * 0.66;
-    o.type = w;
-    o.frequency.value = hz;
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.exponentialRampToValueAtTime(0.24, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.001, t + d * 1.7);
-    o.connect(g).connect(masterGain);
-    o.start(t);
-    o.stop(t + d * 2);
-  });
-}
-let sting, lastStrike;
-function fade(track) {
+function fade(track, speed = 0.018) {
   if (!track) return;
-  const t = audioCtx.currentTime;
-  track.g.gain.setTargetAtTime(0, t, 0.022);
-  track.src.stop(t + 0.12);
+  const t = ctx.currentTime;
+  track.gain.gain.setTargetAtTime(0, t, speed);
+  track.src.stop(t + speed * 6);
 }
-function dip(seconds) {
-  duck = audioCtx.currentTime + seconds;
-  playing?.g.gain.setTargetAtTime(0.055, audioCtx.currentTime, 0.024);
+function dip(duration) {
+  quietUntil = ctx.currentTime + duration;
+  bed?.gain.gain.setTargetAtTime(0.028, ctx.currentTime, 0.021);
 }
-function wrong() {
-  fade(sting);
-  fade(lastStrike);
-  lastStrike = sample("strike");
-  if (!lastStrike) playStrikeSynth();
-  dip(1.1);
+// Only used during a slow first load or a missing file.
+function fallback(key) {
+  const wrong =
+    key.startsWith("strike") ||
+    key === "zero" ||
+    key === "end" ||
+    key === "duplicate";
+  const src = ctx.createOscillator(),
+    gain = ctx.createGain(),
+    t = ctx.currentTime;
+  src.type = wrong ? "sawtooth" : "sine";
+  src.frequency.setValueAtTime(wrong ? 155 : 784, t);
+  src.frequency.exponentialRampToValueAtTime(wrong ? 106 : 1175, t + 0.12);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.16, t + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  src.connect(gain).connect(master);
+  src.start(t);
+  src.stop(t + 0.46);
+  return { src, gain, key, end: t + 0.46 };
 }
-export function cue(c) {
-  if (!audioCtx) return;
-  if (["win", "clear", "final", "failed"].includes(c)) {
-    fade(sting);
-    fade(lastStrike);
-    if (c === "clear") playRevealSynth();
-    if (c === "failed") wrong();
-    const delay = c === "failed" ? 1.05 : c === "clear" ? 0.32 : 0;
-    if (last?.music !== "off") {
-      sting = sample("victory", false, delay, 0.86);
-      dip(delay + (tracks.victory?.duration ?? 6));
-    }
-  } else if (c === "ding") {
-    if (last?.phase !== "won") {
-      fade(sting);
-      fade(lastStrike);
-    }
-    dip(0.67);
-    playRevealSynth();
-  } else if (c === "strike") wrong();
-  else if (c === "duplicate") tones([330, 247, 330, 247], 0.12, "triangle");
-  else if (c === "hit" || c === "round") {
-    fade(sting);
-    fade(lastStrike);
-    const key = c === "hit" ? "buzz" : "round";
-    sting =
-      c === "round" && last?.music === "off"
-        ? null
-        : sample(key, false, 0, 0.83);
-    if (!sting && c === "hit") tones([659, 988, 1318], 0.14, "triangle");
-    dip(key === "buzz" ? 1.1 : 2.1);
-  } else if (c === "arm") {
-    fade(sting);
-    tones([494, 740], 0.08);
-  } else if (c === "turn") tones([440, 554], 0.06);
-  else if (c === "pollEnd" || c === "end" || c === "zero")
-    tones([330, 247, 196], 0.19, "triangle");
+function playEffect(key) {
+  fade(effect);
+  const ready = tracks.has(key)
+    ? key
+    : key.startsWith("strike")
+      ? "strike"
+      : key === "top"
+        ? "correct"
+        : key;
+  effect = sample(ready) ?? fallback(key);
+  dip(Math.min(1.15, effect.end - ctx.currentTime));
 }
-export function music(s) {
-  if (
-    audioCtx &&
-    last &&
-    ((last.phase === "won" && s.phase !== "won" && s.phase !== "final") ||
-      (s.music === "off" && last.music !== "off"))
-  ) {
-    fade(sting);
-    duck = 0;
+function accent(key, delay = 0) {
+  fade(musicHit);
+  musicHit = last?.music === "off" ? null : sample(key, 0.88, delay);
+  if (musicHit) dip(delay + tracks.get(key).duration);
+}
+export function cue(c, { top = false, strikes = 1 } = {}) {
+  if (!ctx) return;
+  const reveal = top ? "top" : "correct";
+  switch (c) {
+    case "clear":
+      playEffect(reveal);
+      accent("victory", top ? 0.5 : 0.32);
+      break;
+    case "failed":
+      playEffect("strike");
+      accent("victory", 1.05);
+      break;
+    case "win":
+    case "final":
+      fade(effect);
+      accent("victory");
+      break;
+    case "ding":
+      if (last?.phase !== "won") {
+        fade(musicHit);
+        musicHit = null;
+      }
+      playEffect(reveal);
+      break;
+    case "strike":
+      fade(musicHit);
+      musicHit = null;
+      playEffect(["strike", "strike2", "strike3"][strikes - 1] ?? "strike");
+      // Match the steal banner. A quick answer or Undo cancels the pickup.
+      if (last?.phase === "steal") accent("steal", 1.64);
+      break;
+    case "round":
+      fade(effect);
+      accent("round");
+      break;
+    case "arm":
+    case "hit":
+      fade(musicHit);
+      musicHit = null;
+      playEffect(c === "hit" ? "buzz" : "arm");
+      break;
+    case "turn":
+    case "zero":
+    case "duplicate":
+    case "end":
+    case "pollEnd":
+      playEffect(c === "pollEnd" ? "end" : c);
+      break;
   }
+}
+function background(s, sec) {
+  if (s.music === "off") return "";
+  if (s.music === "theme") return "theme";
+  if (s.survey?.display) return s.survey.phase === "open" && sec ? "clock" : "";
+  if (s.fast?.until && sec) return "clock";
+  if (
+    s.phase === "intro" ||
+    s.phase === "final" ||
+    (s.fast?.done && s.fast.total >= 200)
+  )
+    return "theme";
+  if (["face", "choice", "play", "steal"].includes(s.phase)) return "play";
+  return "";
+}
+export function music(s, upcoming) {
+  const prev = last;
   last = s;
-  if (!audioCtx) return;
-  const t = audioCtx.currentTime,
-    f = s.survey?.display
-      ? s.survey.phase === "open"
-        ? s.survey
-        : null
-      : s.fast,
-    sec = f ? seconds(f) : 0;
-  masterGain.gain.setTargetAtTime(s.muted ? 0 : s.volume / 100, t, 0.025);
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const leaveResult =
+    prev &&
+    ["won", "final", "steal"].includes(prev.phase) &&
+    prev.phase !== s.phase;
+  if (leaveResult || (s.music === "off" && prev?.music !== "off")) {
+    fade(musicHit);
+    musicHit = null;
+    quietUntil = 0;
+    if (leaveResult) fade(effect);
+  }
+  master.gain.setTargetAtTime(s.muted ? 0 : s.volume / 100, t, 0.025);
+  const f = s.survey?.display
+    ? s.survey.phase === "open"
+      ? s.survey
+      : null
+    : s.fast;
+  const sec = f ? seconds(f) : 0;
   if (f?.until && sec !== clock) {
-    if (sec <= 5 && sec > 0) tones([880], 0.085);
-    if (!sec && !s.survey?.display) tones([196, 147], 0.42, "triangle");
+    if (sec <= 5 && sec > 0) sample("tick", 0.72);
+    if (!sec && !s.survey?.display) playEffect("end");
   }
   clock = f?.until ? sec : -1;
-  const next =
-    s.music === "off"
-      ? ""
-      : s.music === "theme"
-        ? "theme"
-        : s.survey?.display
-          ? s.survey.phase === "open" && sec
-            ? "clock"
-            : ""
-          : f?.until && sec
-            ? "clock"
-            : s.phase === "intro" ||
-                s.phase === "final" ||
-                (f?.done && f.total >= 200)
-              ? "theme"
-              : "";
-  const starting = next !== bed;
+  let next = background(s, sec);
+  // Let the last chord resolve before starting the champions' theme.
+  if (
+    next === "theme" &&
+    (upcoming === "final" || (musicHit?.key === "victory" && musicHit.end > t))
+  )
+    next = "";
+  const starting = next !== (bed?.key ?? "");
   if (starting) {
-    if (playing) {
-      playing.g.gain.setTargetAtTime(0, t, 0.16);
-      playing.src.stop(t + 1);
-    }
-    playing = next ? sample(next, true) : null;
-    bed = playing ? next : "";
-    if (playing) playing.g.gain.value = 0;
+    fade(bed, 0.1);
+    bed = next ? sample(next, 0, 0, true) : null;
   }
-  if (playing)
-    playing.g.gain.setTargetAtTime(
-      t < duck ? 0.055 : bed === "clock" ? 0.36 : 0.78,
+  if (bed) {
+    const quiet = t < quietUntil || musicHit?.end > t;
+    const level = { theme: 0.78, clock: 0.36, play: 0.19 }[next];
+    bed.gain.gain.setTargetAtTime(
+      quiet ? 0.028 : level,
       t,
-      t < duck ? 0.024 : starting ? 0.015 : 0.17,
+      quiet ? 0.021 : starting ? 0.009 : 0.17,
     );
+  }
 }

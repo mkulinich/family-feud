@@ -175,9 +175,9 @@ function tile(i, a, empty = false) {
       : '<div class="slot__num">' + (i + 1) + "</div>";
 }
 for (let i = 0; i < 8; i++) $("board").append(document.createElement("div"));
-function clock() {
+function clock(upcoming) {
   if (!state) return;
-  music(state);
+  music(state, upcoming);
   const f = state.fast;
   if (f) {
     const shown = f.rows.flat().some(Boolean);
@@ -289,18 +289,18 @@ function render({ s, cue: c, survey }) {
       timers.push(
         setTimeout(() => {
           tile(i, s.tiles[i]);
-          cue("ding");
+          cue("ding", { top: i === 0 });
         }, delay),
       );
       delay += 870;
     } else tile(i, s.tiles[i], i >= s.tiles.length);
   }
-  clock();
-  cue(c);
-  if (c === "strike" || c === "failed")
-    strike(
-      c === "failed" || p === "face" || p === "choice" ? 1 : s.strikes || 1,
-    );
+  clock(c);
+  const strikes =
+    c === "failed" || p === "face" || p === "choice" ? 1 : s.strikes || 1;
+  const top = !!s.tiles[0] && !old?.tiles[0];
+  cue(c, { top, strikes });
+  if (c === "strike" || c === "failed") strike(strikes);
   if (c === "hit") banner(side + " buzzed first");
   if (c === "final" || c === "clear" || c === "win") party();
   if (p === "steal" && c === "strike")

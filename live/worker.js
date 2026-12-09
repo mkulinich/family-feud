@@ -17,13 +17,42 @@ const hash = async (value) =>
     ),
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
+// Some asset bindings return the entire file for a byte request. Safari
+// probes a few bytes before playing, and seeking needs an exact 206 response.
+async function mediaRange(req, res) {
+  if (req.method !== "GET" || res.status !== 200) return res;
+  res.headers.set("Accept-Ranges", "bytes");
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("Range") || "");
+  if (!range || (!range[1] && !range[2])) return res;
+  // Only the bundled preview and audio clips reach here. The binding can
+  // omit Content-Length. Leave full downloads and native 206 replies streaming.
+  const media = await res.blob();
+  const size = media.size;
+  const first = range[1]
+    ? Number(range[1])
+    : Math.max(0, size - Number(range[2]));
+  const last =
+    range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  if (first > last)
+    return new Response(null, {
+      status: 416,
+      headers: { "Content-Range": "bytes */" + size },
+    });
+  const headers = new Headers(res.headers);
+  headers.set("Content-Range", `bytes ${first}-${last}/${size}`);
+  headers.set("Content-Length", String(last - first + 1));
+  return new Response(media.slice(first, last + 1, media.type), {
+    status: 206,
+    headers,
+  });
+}
 export default {
   async fetch(req, env) {
     const u = new URL(req.url),
       path = u.pathname;
     if (
       path === "/familyfeud" ||
-      ["host", "vote", "red", "blue"].some((x) => path === base + x)
+      ["host", "vote", "red", "blue", "listen"].some((x) => path === base + x)
     )
       return Response.redirect(u.origin + path + "/" + u.search, 302);
     if (!path.startsWith(base)) return fail("Missing", 404);
@@ -64,7 +93,8 @@ export default {
       return env.ROOM.getByName(id).fetch(new Request(u, req));
     }
     if (file === "red/" || file === "blue/") file = "score/index.html";
-    if (!file || file === "host/" || file === "vote/") file += "index.html";
+    if (!file || file === "host/" || file === "vote/" || file === "listen/")
+      file += "index.html";
     u.pathname = "/" + file;
     const res = await env.ASSETS.fetch(new Request(u, req)),
       out = new Response(res.body, res);
@@ -77,7 +107,7 @@ export default {
         u.host +
         "; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
     );
-    return out;
+    return /\.(mp4|mp3)$/.test(file) ? mediaRange(req, out) : out;
   },
 };
 export class Room extends DurableObject {

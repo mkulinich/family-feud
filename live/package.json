@@ -13,7 +13,8 @@
     "title": "node test/title.js",
     "codes": "node test/codes.js",
     "answers": "node test/live-answers.js",
-    "strikes": "node test/strikes.js"
+    "strikes": "node test/strikes.js",
+    "music": "node test/music.js"
   },
   "license": "MIT",
   "type": "module",
