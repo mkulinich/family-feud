@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { act, initial, audience, defaultTitle } from "./game.js";
+import { guide } from "./guide.js";
 import { hostPrompt } from "./host-prompt.js";
 import { audienceCode, clean } from "./assets/survey.js";
 import { makePoll, ballot, boards, publicPoll, suggestions } from "./polls.js";
@@ -372,7 +373,12 @@ export class Room extends DurableObject {
     const venue = d.venue ?? "Woodmark";
     this.push(ws, {
       s: host
-        ? { ...d.s, venue, hostPrompt: hostPrompt(d.s, venue, d.code) }
+        ? {
+            ...d.s,
+            venue,
+            guide: guide(d.s, survey, venue),
+            hostPrompt: hostPrompt(d.s, venue, d.code),
+          }
         : audience(d.s),
       survey,
       undo: host && !!d.undo.length,

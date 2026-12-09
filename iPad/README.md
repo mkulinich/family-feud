@@ -13,7 +13,13 @@ Native SwiftUI console for iPadOS 17 or later. The iPad, TV, team displays and a
 
 ![Host prompt for a rehearsal with 12 votes and five answers](HostPrompt.png)
 
-The gold **Next step** button stays beside the host prompt, even when the script is collapsed. It names the action before you tap. Show the question, arm the buzzers, then wait for a buzz or pick the team manually. When judging, select the matching answer privately and tap **Reveal** in the prompt. A miss or strike always requires a separate choice. After the round, reveal any remaining answers, then choose the next question, Fast Money or the champions. The original controls remain available if you want to skip a step.
+Read the white host line aloud. Gold **Host only** notes are private directions. The gold **Next step** button names the action before you tap and stays available when you collapse the script. Manual controls remain available throughout.
+
+1. **Open the show.** Introduce both teams. Tap **Choose how to start** for the four TV rules pages, a prepared question or **Ask the audience**.
+2. **Run a survey.** Show the QR code, enter questions and set the time. Open voting and watch the countdown. Voting closes automatically. Ending early requires confirmation. Review the rankings, merge matching answers and exclude unwanted entries. Play the first board now or save the boards for later.
+3. **Play a round.** Show the question and arm the buzzers. Wait for a buzz or choose the team. Select the answer privately, then tap **Reveal**. A miss or strike always takes a separate choice. After play or pass, strikes and a possible steal, reveal the remaining answers and choose what comes next.
+4. **Run Fast Money.** Keep player two out of earshot. Start the 20-second clock and advance one question at a time. Enter answers during the run or afterward. At timeout or after the fifth question, check the scores and save. Reveal each answer and its points separately. Hide the board before bringing back player two for 25 seconds. Use **Duplicate sound** for repeats.
+5. **Close the show.** The Fast Money target is 200. The championship uses the regular team scores. Break a tie with Sudden Death. Announce the champions and leave them on TV or keep playing.
 
 Select an answer privately and tap the gold **Reveal** button. While an answer is selected, the iPad disables all miss and strike buttons. Tap **Clear selection** to call a miss instead. In Sudden Death, only the top answer can be revealed until the round ends.
 

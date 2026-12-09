@@ -59,6 +59,7 @@ function round(i = 0, n = 0) {
     rank: null,
     winner: null,
     rules: -1,
+    explained: false,
     fast: null,
     sudden: false,
     // Remember the last play for the spoken line across reconnects and Undo.
@@ -208,6 +209,7 @@ export function act(s, { type: t, v }, now = Date.now()) {
       break;
     case "rules":
       check([-1, 0, 1, 2, 3].includes(v));
+      if (s.phase === "intro" && s.rules === 3 && v === -1) s.explained = true;
       s.rules = v;
       break;
     case "reset":
@@ -343,6 +345,8 @@ export function act(s, { type: t, v }, now = Date.now()) {
       s.fast = {
         bank,
         player: 0,
+        ask: 0,
+        saved: false,
         steps: [0, 0],
         rows: [0, 1].map(() => Array.from({ length: 5 }, () => ["Pass", 0])),
         left: 20000,
@@ -354,17 +358,36 @@ export function act(s, { type: t, v }, now = Date.now()) {
       phase("fast");
       const k = f.player;
       switch (t) {
+        case "nextAsk":
+          check(
+            f.steps[k] === 0 && f.until && now < f.until,
+            "Time is up. Review the answers.",
+          );
+          f.ask = (f.ask ?? 0) + 1;
+          if (f.ask < 5) break;
+          // The fifth question ends the timed run.
+          f.left = f.until = 0;
+          break;
+        case "finishQuestions":
+          check(f.steps[k] === 0);
+          f.ask = 5;
+          f.left = f.until = 0;
+          break;
         case "timer":
           check(f.steps[k] === 0);
           if (f.until) {
             f.left = Math.max(0, f.until - now);
+            if (f.left) f.saved = false;
             f.until = 0;
           } else {
             check(f.left > 0, "Reset the clock first.");
+            f.saved = false;
             f.until = now + f.left;
           }
           break;
         case "clockReset":
+          f.ask = 0;
+          f.saved = false;
           f.until = 0;
           f.left = k ? 25000 : 20000;
           break;
@@ -382,6 +405,7 @@ export function act(s, { type: t, v }, now = Date.now()) {
             );
             return [name, int(n, 100)];
           });
+          f.saved = true;
           break;
         case "flip":
           check(f.steps[k] < 10);
@@ -400,6 +424,8 @@ export function act(s, { type: t, v }, now = Date.now()) {
         case "second":
           check(!k && f.steps[0] === 10);
           f.player = 1;
+          f.ask = 0;
+          f.saved = false;
           f.left = 25000;
           f.until = 0;
           return "round";

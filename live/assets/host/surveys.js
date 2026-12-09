@@ -360,3 +360,26 @@ document.addEventListener("click", async (e) => {
   if (a === "play" || a === "save")
     send("pollPublish", { play: a === "play", edits });
 });
+
+export function surveyCue(cue) {
+  const i = draft.findIndex(({ q }) => !q.trim());
+  if (cue.action === "openVote" && i >= 0)
+    return {
+      ...cue,
+      label: "Enter question " + (i + 1),
+      action: "enter",
+      value: i,
+      hint: "Type the question, then check the voting time.",
+    };
+  if (cue.action === "closeVote")
+    return {
+      ...cue,
+      hint:
+        timeLeft(poll.until, now()) +
+        " · " +
+        (poll.totals?.people || 0) +
+        " participating · " +
+        cue.hint,
+    };
+  return cue;
+}

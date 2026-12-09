@@ -1,4 +1,5 @@
-import { lighting, moving } from "../stage.js";
+import { accent } from "../motion.js";
+import { lighting } from "../stage.js";
 import { $, connect, awake, notice } from "../link.js";
 const role = location.pathname.split("/")[2],
   blue = role === "blue",
@@ -27,8 +28,8 @@ function fit() {
 }
 function render({ s, cue }) {
   lighting({ ...s, phase: s.poll ? "survey" : s.phase }, cue);
-  localStorage["feud-" + role] = id;
   const joining = $("screen").hidden;
+  if (joining) localStorage["feud-" + role] = id;
   $("join").hidden = true;
   $("screen").hidden = false;
   const renamed = $("name").textContent !== s.name,
@@ -36,26 +37,19 @@ function render({ s, cue }) {
   if (renamed) $("name").textContent = s.name;
   if (scored) {
     $("score").textContent = s.score;
-    if (moving() && !joining)
-      $("score").animate(
-        [
-          { transform: "scale(.86)" },
-          { transform: "scale(1.03)", offset: 0.56 },
-          { transform: "scale(1)" },
-        ],
-        { duration: 550, easing: "ease-out" },
-      );
+    if (!joining) accent($("score"), "score", cue === "clear" ? 330 : 0);
   }
-  $("round").textContent = s.poll
+  const round = s.poll
     ? "Audience survey"
     : s.phase === "fast"
       ? "Fast Money"
       : s.phase === "final" || !s.n
         ? "Family Feud"
         : "Round " + s.n;
+  if ($("round").textContent !== round) $("round").textContent = round;
   const active = !s.poll && s.active;
   document.body.classList.toggle("active", active);
-  $("turn").textContent = s.poll
+  const turn = s.poll
     ? "Get ready"
     : s.phase === "armed"
       ? "Buzzers live"
@@ -73,6 +67,10 @@ function render({ s, cue }) {
           : s.phase === "ready"
             ? "Face-off"
             : "Team score";
+  if (turn !== $("turn").textContent) {
+    $("turn").textContent = turn;
+    accent($("turn"));
+  }
   if (joining || renamed || scored) fit();
 }
 if (id && /^[A-Z2-9]{8}$/.test(id)) {

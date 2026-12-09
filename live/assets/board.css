@@ -188,7 +188,6 @@ body {
   box-shadow:
     inset 0 -1vh 2vh rgba(0, 0, 0, 0.5),
     inset 0 1vh 2vh rgba(255, 255, 255, 0.18);
-  transition: transform 180ms ease;
 }
 
 .slot__num {
@@ -254,32 +253,65 @@ body {
   align-self: stretch;
 }
 
-/* The numbered face folds away before the answer rotates into view. */
-.slot.revealed.turning {
-  animation: flip-in 330ms 165ms cubic-bezier(0.1, 0.7, 0.23, 1) backwards;
+/* A recessed socket stays fixed as the two-sided panel rotates inside it.
+   Each surface projects around the same center, even in a flat compositor. */
+.socket {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+
+  border-radius: 0.9vh;
+  background: #02091e;
+  box-shadow:
+    inset 0 0 1vh #000,
+    0 0.12vh 0.12vh #ffffff2b;
 }
-.outgoing-tile {
-  position: fixed;
-  z-index: 4;
+.socket > .slot,
+.rotor,
+.rotor > .slot,
+.rotor > .money-face {
+  position: absolute;
+  inset: 0;
+}
+.rotor {
+  z-index: 2;
+}
+.rotor > * {
+  will-change: transform;
+}
+.rim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    transparent calc(50% - 0.32vh),
+    #ffecab calc(50% - 0.3vh),
+    #bb7c24 50%,
+    #633807 calc(50% + 0.3vh),
+    transparent calc(50% + 0.32vh)
+  );
+}
+.rotor > :nth-child(2)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   pointer-events: none;
-  animation: fold 170ms ease-in forwards;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    #fff7 50%,
+    transparent 70%
+  );
+  animation: polish 380ms 320ms both ease-out;
 }
-@keyframes fold {
-  to {
-    transform: perspective(80vh) rotateX(-90deg);
-  }
-}
-@keyframes flip-in {
+@keyframes polish {
   from {
-    transform: perspective(80vh) rotateX(90deg);
-  }
-  76% {
-    transform: perspective(80vh) rotateX(-7deg);
+    transform: translateX(-115%);
   }
   to {
-    transform: perspective(80vh) rotateX(0);
+    transform: translateX(115%);
   }
 }
+
 .tally {
   display: flex;
   gap: 0.35vw;
@@ -298,9 +330,6 @@ body {
 .tally .unused {
   border: 0.17vw solid #566589;
   border-radius: 0.2vw;
-}
-body[data-motion="off"] .outgoing-tile {
-  display: none;
 }
 .brand {
   position: absolute;
@@ -337,7 +366,6 @@ body[data-motion="off"] .outgoing-tile {
   align-items: center;
   justify-content: center;
   padding: 4vh 4vw;
-  animation: instructions-in 350ms ease;
 }
 @keyframes instructions-in {
   from {
@@ -348,8 +376,10 @@ body[data-motion="off"] .outgoing-tile {
   }
 }
 .instructions__card {
+  animation: instructions-in 310ms ease-out;
   position: relative;
-  width: min(90vw, 1500px);
+  width: min(82vw, 130vh);
+  min-height: 63vh;
   max-height: 92vh;
   background: linear-gradient(180deg, #1a4fb8 0%, #0a1f5a 100%);
   border: 0.6vh solid var(--frame-gold);
@@ -363,7 +393,7 @@ body[data-motion="off"] .outgoing-tile {
   gap: 2vh;
 }
 .instructions__header {
-  font-size: clamp(28px, 5.5vh, 70px);
+  font-size: min(5.5vh, 5vw);
   text-align: center;
   letter-spacing: 0.25em;
   color: var(--frame-gold);
@@ -385,7 +415,7 @@ body[data-motion="off"] .outgoing-tile {
 @keyframes page-fade {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(1.1vh);
   }
   to {
     opacity: 1;
@@ -393,7 +423,7 @@ body[data-motion="off"] .outgoing-tile {
   }
 }
 .instructions__title {
-  font-size: clamp(24px, 5vh, 60px);
+  font-size: min(5vh, 4.5vw);
   letter-spacing: 0.1em;
   color: var(--frame-gold);
   text-shadow: var(--text-shadow-deep);
@@ -407,7 +437,7 @@ body[data-motion="off"] .outgoing-tile {
   gap: 1.6vh;
 }
 .instructions__list li {
-  font-size: clamp(18px, 3.6vh, 42px);
+  font-size: min(3.6vh, 3vw);
   line-height: 1.3;
   text-shadow: var(--text-shadow-deep);
   text-transform: none;
@@ -443,7 +473,7 @@ body[data-motion="off"] .outgoing-tile {
   padding-top: 1.5vh;
 }
 .instructions__page-num {
-  font-size: clamp(16px, 2.5vh, 28px);
+  font-size: 2.5vh;
   letter-spacing: 0.15em;
   opacity: 0.7;
   color: var(--frame-gold);
@@ -511,6 +541,18 @@ body {
 }
 .stage,
 .audio-gate,
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(2vh) scale(0.96);
+  }
+}
+@keyframes banner-out {
+  to {
+    opacity: 0;
+    transform: translateY(-1vh);
+  }
+}
 #money {
   background:
     radial-gradient(ellipse at 50% 105%, #234eaa, transparent 58%),
@@ -588,6 +630,9 @@ body {
 }
 #score-left {
   background: linear-gradient(#c93248, #73142e);
+}
+.score-pill {
+  transition: transform 250ms ease-out;
 }
 .score-pill.active {
   box-shadow:
@@ -722,7 +767,9 @@ summary {
   font-size: 8vh;
   text-transform: uppercase;
   z-index: 40;
-  animation: page-fade 0.2s;
+  animation:
+    banner-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    banner-out 190ms 1260ms forwards;
 }
 #money {
   position: fixed;
@@ -741,7 +788,13 @@ summary {
   grid-template-columns: 1fr 1fr;
   gap: 1.5vh 2vw;
 }
-#grid div {
+#grid .socket {
+  height: 10vh;
+}
+.money-face {
+  position: relative;
+  overflow: hidden;
+  gap: 1vw;
   height: 10vh;
   background: linear-gradient(#2679e3, #103a8e);
   border: 0.35vh solid #eab44a;
@@ -842,4 +895,36 @@ summary {
 #publicCode {
   font-size: 6vh;
   letter-spacing: 0.16em;
+}
+
+/* The faces darken as they turn away from the studio lights. */
+.rotor > .slot::before,
+.rotor > .money-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#010518c4, #01051845);
+  pointer-events: none;
+  animation: shade 300ms ease-in both;
+}
+.rotor > :nth-child(2)::before {
+  animation: shade 280ms 295ms ease-out reverse both;
+}
+@keyframes shade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.money-face span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.08;
+}
+.money-face b,
+#total,
+#deadline {
+  font-variant-numeric: tabular-nums;
 }

@@ -230,7 +230,7 @@ struct ChooseRound: View {
       Action("Crown winner") { r.send("finish") }.disabled(
         r.game["scores"][0].int == r.game["scores"][1].int)
     }
-    Action("Start Fast Money") { r.send("fast") }
+    if r.phase != "fast" { Action("Start Fast Money") { r.send("fast") } }
   }
 }
 
@@ -271,12 +271,16 @@ struct HostPrompt: View {
   let prompt: Value
   @State private var expanded = true
   @State private var showIntro = false
+  @State private var keyboardVisible = false
   @State private var scriptHeight: CGFloat = 120
 
   var body: some View {
+    // Keep the timed question readable while the host types an answer.
+    let compact = keyboardVisible && prompt["action"].text != "nextAsk"
+    let reading = expanded && !compact
     let intro = prompt["intro"].text
     let line = prompt["line"].text
-    let script = showIntro ? intro : line
+    let script = showIntro && !intro.isEmpty ? intro : line
     let layout =
       size == .compact ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 20))
     layout {
@@ -285,18 +289,24 @@ struct HostPrompt: View {
           Label("HOST PROMPT", systemImage: "mic.fill")
             .font(.caption.bold()).tracking(1.4).foregroundStyle(Color.gold)
           Spacer()
-          if expanded && intro != line {
+          if reading && !intro.isEmpty && intro != line {
             Button(showIntro ? "Live cue" : "Round intro") { showIntro.toggle() }
               .frame(minHeight: 44)
           }
           Button {
-            expanded.toggle()
+            if compact {
+              UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+              expanded = true
+            } else {
+              expanded.toggle()
+            }
           } label: {
-            Image(systemName: expanded ? "chevron.down" : "chevron.up")
+            Image(systemName: reading ? "chevron.down" : "chevron.up")
               .frame(width: 44, height: 44)
-          }.accessibilityLabel(expanded ? "Hide host prompt" : "Show host prompt")
+          }.accessibilityLabel(reading ? "Hide host prompt" : "Show host prompt")
         }
-        if expanded {
+        if reading {
           let parts = script.split(separator: "\n", maxSplits: 1)
           let question =
             parts.count > 1
@@ -309,12 +319,17 @@ struct HostPrompt: View {
               .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
               } action: {
-                scriptHeight = $0
+                if $0.isFinite && $0 > 0 { scriptHeight = $0 }
               }
-          }.id(script).frame(height: min(170, ceil(scriptHeight))).padding(.bottom, 12)
+          }.id(script).frame(height: min(170, ceil(scriptHeight))).padding(.bottom, 6)
+          if !prompt["hint"].text.isEmpty {
+            Text("HOST ONLY   ·   " + prompt["hint"].text).font(.subheadline.weight(.medium))
+              .foregroundStyle(Color.gold).fixedSize(horizontal: false, vertical: true).padding(
+                .bottom, 10)
+          }
         }
       }.frame(maxWidth: .infinity)
-      PromptStep(reviewing: $showIntro)
+      PromptStep(prompt: prompt, expanded: $expanded, reviewing: $showIntro)
         .frame(maxWidth: size == .compact ? .infinity : 280)
         .padding(.vertical, 10)
     }
@@ -323,12 +338,18 @@ struct HostPrompt: View {
     .overlay(alignment: .top) { Rectangle().fill(Color.gold).frame(height: 2) }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("promptPanel")
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))
+    { _ in keyboardVisible = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification))
+    { _ in keyboardVisible = false }
     .onChange(of: line) { _, _ in showIntro = false }
   }
 }
 
 private struct PromptStep: View {
   @EnvironmentObject var r: Room
+  let prompt: Value
+  @Binding var expanded: Bool
   @Binding var reviewing: Bool
   @State private var choosing = false
   @State private var cooling = false
@@ -339,15 +360,28 @@ private struct PromptStep: View {
     case liveCue
     case send(String, String, Int)
     case choose(String)
+    case local(String, String)
     var title: String {
       switch self {
       case .liveCue: return "Return to live cue"
-      case .send(let title, _, _), .choose(let title): return title
+      case .send(let title, _, _), .choose(let title), .local(let title, _): return title
       }
     }
   }
 
   private var step: Step {
+    let action = prompt["action"].text
+    let title = prompt["label"].text
+    switch action {
+    case "": break
+    case "rules", "timer", "nextAsk", "flip", "second", "finish":
+      return .send(title, action, prompt["value"].int)
+    case "manage", "returnGame", "enter", "showQR", "openVote": return .local(title, action)
+    case "saveFast"
+    where r.answers.contains(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }):
+      return .local(title, action)
+    default: return .choose(title)
+    }
     if reviewing { return .liveCue }
     if r.game["rules"].int >= 0 { return .send("Return TV to board", "rules", -1) }
     if let i = r.selected {
@@ -387,6 +421,18 @@ private struct PromptStep: View {
       switch current {
       case .liveCue: reviewing = false
       case .send(_, let command, let value): r.send(command, value)
+      case .local(_, let action):
+        switch action {
+        case "manage": r.page = .survey
+        case "returnGame":
+          if r.survey["display"].yes { r.send("pollDisplay", false) }
+          r.page = .play
+        case "enter": if let i = r.blankQuestion { r.focusQuestion = r.prompts[i].id }
+        case "showQR": r.send("pollDisplay", true)
+        case "openVote": r.openSurvey()
+        case "saveFast": r.send("save", r.fastRows)
+        default: break
+        }
       case .choose: choosing = true
       }
     } label: {
@@ -428,6 +474,48 @@ private struct PromptStep: View {
   }
 
   @ViewBuilder private var choices: some View {
+    switch prompt["action"].text {
+    case "closeVote":
+      Text("End voting for everyone now? You can review the answers before playing.")
+      Action("Close voting now", .gold) { r.send("pollClose") }
+    case "publish":
+      if r.hasSurveyAnswers {
+        Text(
+          "Checked the rankings? You can play the first board now or keep the questions for a later round."
+        )
+        Action("Save and play first board", .gold) { r.publish(true) }.disabled(!r.canSurvey)
+        Action("Save boards for later") { r.publish(false) }
+      } else {
+        Text(
+          "No eligible answers. Cancel to check any exclusions. Discarding permanently removes all responses."
+        )
+        Button("Discard survey and responses", role: .destructive) { r.send("pollDiscard") }
+          .padding()
+      }
+    case "saveFast":
+      Text("All five answers are blank. Save them as passes?")
+      Action("Save five passes") { r.send("save", r.fastRows) }
+    case "roundMenu": roundMenu
+    default: roundChoices
+    }
+  }
+  @ViewBuilder private var roundMenu: some View {
+    if r.phase == "final" {
+      Action("Leave champions on TV") {
+        expanded = false
+        choosing = false
+      }
+    }
+    if r.phase == "intro" { Action("Explain rules on TV") { r.send("rules", 0) } }
+    if r.canSurvey {
+      Action("Ask the audience") {
+        choosing = false
+        r.page = .survey
+      }
+    }
+    ChooseRound()
+  }
+  @ViewBuilder private var roundChoices: some View {
     let side = r.game["side"].int
     let who = r.team(side)
     let other = r.team(1 - side)
@@ -443,7 +531,7 @@ private struct PromptStep: View {
       Text(who + " has control.")
       Action("Play · " + who, .gold) { r.send("play", side) }
       Action("Pass to " + other) { r.send("play", 1 - side) }
-    case "won": ChooseRound()
+    case "won": roundMenu
     case "face", "play", "steal":
       Text(r.question["q"].text).font(.title2.bold())
       Text("Pick an answer privately. Tap Reveal in the host prompt to put it on TV.")

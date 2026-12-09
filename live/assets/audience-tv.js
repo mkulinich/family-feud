@@ -1,3 +1,4 @@
+import { accent } from "./motion.js";
 import { qrcode } from "./qr.js";
 import { $, now } from "./link.js";
 import { voteURL, timeLeft } from "./survey.js";
@@ -7,10 +8,11 @@ export function totals(t) {
     t.people + " participating   ·   " + t.answers + " submitted";
 }
 export function surveyTV(p) {
+  const changed = !current?.display || current.phase !== p?.phase;
   current = p;
   $("survey").hidden = !p?.display;
-  if (!p?.display) return;
-  if (code !== p.code) {
+  // Prepare the vector QR when the room pairs, before its on-air entrance.
+  if (p?.code && code !== p.code) {
     code = p.code;
     const qr = qrcode(0, "M");
     qr.addData(voteURL(code, p.customCode));
@@ -23,6 +25,7 @@ export function surveyTV(p) {
     $("publicCode").textContent = code;
     $("publicCode").style.fontSize = Math.min(6, 42 / code.length) + "vh";
   }
+  if (!p?.display) return;
   const open = p.phase === "open",
     closed = p.phase === "review";
   $("surveyTitle").textContent = closed
@@ -43,6 +46,7 @@ export function surveyTV(p) {
       ? "Scan to answer on your phone."
       : "Scan now. Questions will appear on your phone.";
   $("voted").hidden = !open && !closed;
+  if (changed) accent($("surveyTitle"));
   totals(p.totals);
   tick();
 }

@@ -16,7 +16,11 @@
     "codes": "node test/codes.js",
     "answers": "node test/live-answers.js",
     "strikes": "node test/strikes.js",
-    "music": "node test/music.js"
+    "music": "node test/music.js",
+    "guide": "node test/guide-browser.js",
+    "show-profile": "node test/show-profile.js",
+    "flip": "node test/flip.js",
+    "guide-expiry": "node test/guide-expiry.js"
   },
   "license": "MIT",
   "type": "module",

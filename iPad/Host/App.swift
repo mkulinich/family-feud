@@ -172,11 +172,6 @@ struct Home: View {
             }
           }.padding(.horizontal, 22).padding(.bottom, 40).disabled(!r.live || r.busy)
         }.scrollDismissesKeyboard(.immediately).id(r.page)
-          .safeAreaInset(edge: .bottom, spacing: 0) {
-            if r.page == .play && !r.survey["display"].yes && !r.game["hostPrompt"].empty {
-              HostPrompt(prompt: r.game["hostPrompt"])
-            }
-          }
           .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
               Spacer()
@@ -186,6 +181,9 @@ struct Home: View {
               }
             }
           }
+        // Keep the prompt outside the scroll view's hit area, including
+        // while the software keyboard changes the available height.
+        if r.page == .play || r.page == .survey { GuidedPrompt().layoutPriority(1) }
       } else {
         Spacer()
         ProgressView()

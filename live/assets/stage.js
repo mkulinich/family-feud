@@ -1,3 +1,4 @@
+import { settle } from "./motion.js";
 import { enableMeterKey } from "./display-meter.js";
 import { impact, stopMotion } from "./impact.js";
 import { paint, W, H, palette } from "./scenery.js";
@@ -147,9 +148,21 @@ for (const sign of [-1, 1]) {
   cycle(
     mist,
     [
-      { transform: "translate3d(-4vw,1vh,0)", opacity: 0.24 },
-      { transform: "translate3d(4vw,-5vh,0)", opacity: 0.54 },
-      { transform: "translate3d(-4vw,1vh,0)", opacity: 0.24 },
+      {
+        transform: "translate3d(-4vw,1vh,0)",
+        opacity: 0.24,
+        easing: "ease-in-out",
+      },
+      {
+        transform: "translate3d(4vw,-5vh,0)",
+        opacity: 0.54,
+        easing: "ease-in-out",
+      },
+      {
+        transform: "translate3d(-4vw,1vh,0)",
+        opacity: 0.24,
+        easing: "ease-in-out",
+      },
     ],
     27000,
     0.5 * side,
@@ -212,6 +225,7 @@ function configure() {
     if (!paused && a.playState !== "running") a.play();
   }
   if (paused || mode === "soft") {
+    settle();
     stopMotion();
     for (const el of flashes) el.getAnimations().forEach((a) => a.cancel());
   }
@@ -220,7 +234,7 @@ export function lighting(s, cue = "") {
   const previous = state;
   state = s;
   document.body.dataset.look = s.phase;
-  configure();
+  if (previous.motion !== s.motion) configure();
   impact(s, cue, team, previous);
   const win = ["win", "clear", "final", "failed"].includes(cue);
   const success = win && (team === null || s.winner || s.phase === "fast");

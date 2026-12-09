@@ -40,6 +40,7 @@ enum Page: String, CaseIterable {
   @Published var selected: Int?
   @Published var next: Int?
   @Published var pair = false
+  @Published var focusQuestion: UUID?
   @Published var prompts = [Prompt()]
   @Published var duration = 120
   @Published var shareAnswers = true

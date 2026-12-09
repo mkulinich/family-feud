@@ -12,10 +12,7 @@ struct FastMoney: View {
     }
     return n
   }
-  var rows: [[Any]] {
-    (0..<5).map { [r.answers[$0].isEmpty ? "Pass" : r.answers[$0], r.points[$0]] }
-  }
-  var dirty: Bool { (rows as NSArray) != (f["rows"][k].raw as? NSArray) }
+  var dirty: Bool { r.fastDirty }
   var body: some View {
     Columns {
       Panel("Player \(k+1) · Private answers") {
@@ -60,23 +57,38 @@ struct FastMoney: View {
             f["until"].int == 0
             ? Int(ceil(Double(f["left"].int) / 1000)) : r.remaining(f["until"].int)
           Text("\(t) s").font(.system(size: 60, weight: .bold, design: .rounded)).monospacedDigit()
-        }
-        if step == 0 {
-          HStack {
-            Action(f["until"].int == 0 ? "Start clock" : "Pause clock", .gold) { r.send("timer") }
-            Action("Reset clock") { r.send("clockReset") }
+          if step == 0 {
+            HStack {
+              if t > 0 {
+                Action(f["until"].int == 0 ? "Start clock" : "Pause clock", .gold) {
+                  r.send("timer")
+                }
+              }
+              Action("Reset clock") { r.send("clockReset") }
+            }
+            if t > 0
+              && (f["until"].int > 0 || f["ask"].int > 0
+                || f["left"].int < (k == 0 ? 20000 : 25000))
+            {
+              Action("Finish questions and review") { r.send("finishQuestions") }
+            }
           }
         }
         if k == 1 { Action("Duplicate sound") { r.send("duplicate") } }
         Text("\(total) / 200 points").font(.title.bold())
-        Action(dirty ? "Save answers" : "Answers saved") { r.send("save", rows) }.disabled(!dirty)
+        Action(dirty ? "Save answers" : "Answers saved") { r.send("save", r.fastRows) }.disabled(
+          !dirty)
         if step < 10 {
           Action("Reveal " + (step % 2 == 0 ? "answer " : "points ") + String(1 + step / 2), .gold)
           { r.send("flip") }.disabled(dirty)
         } else if k == 0 {
           Action("Hide board for player 2", .gold) { r.send("second") }.disabled(dirty)
         } else {
-          Action("Show champions", .gold) { r.send("finish") }
+          if r.game["scores"][0].int == r.game["scores"][1].int {
+            ChooseRound()
+          } else {
+            Action("Show champions", .gold) { r.send("finish") }.disabled(dirty)
+          }
         }
         Text(
           "Save changes before revealing. The first player’s answers stay hidden during the second run."

@@ -103,8 +103,9 @@ function show(win, label, detail, points, duration, after = end) {
   for (const layer of [root, plate])
     flights.push(
       layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 140,
-        delay: duration - 140,
+        duration: 210,
+        easing: "ease-in-out",
+        delay: duration - 210,
         fill: "forwards",
       }),
     );
@@ -129,9 +130,9 @@ function show(win, label, detail, points, duration, after = end) {
         { transform: "translate3d(" + -sign * 40 + "vw,0,0)" },
         { transform: "translate3d(" + sign * 34 + "vw,0,0)" },
       ],
-      540,
+      610,
       0,
-      ease,
+      "cubic-bezier(.27,.61,.28,1)",
     );
   }
   fly(
@@ -167,8 +168,9 @@ function show(win, label, detail, points, duration, after = end) {
               ? "perspective(110vh) translateZ(27vh) rotateY(-18deg) rotateZ(-6deg)"
               : "translate3d(12vw,0,0) scale(.8)",
             opacity: 0,
+            easing: "cubic-bezier(.22,.62,.32,1)",
           },
-          { transform: "scale(.93)", opacity: 1, offset: 0.115, easing: ease },
+          { transform: "scale(.95)", opacity: 1, offset: 0.16, easing: ease },
           { transform: "scale(1.025)", offset: 0.28 },
           {
             transform: "scale(.99)",
@@ -186,23 +188,31 @@ function show(win, label, detail, points, duration, after = end) {
     fly(
       scene.querySelector(".crown"),
       [
-        { transform: "translate3d(0,-29vh,0) rotate(-12deg)" },
+        {
+          transform: "translate3d(0,-29vh,0) rotate(-12deg)",
+          easing: "cubic-bezier(.2,.7,.22,1)",
+        },
         {
           transform: "translate3d(0,1vh,0) rotate(2deg)",
-          offset: 0.22,
+          offset: 0.19,
           easing: ease,
         },
-        { transform: "translate3d(0,-1vh,0)" },
+        { transform: "translate3d(0,-1vh,0)", offset: 0.32 },
+        { transform: "translate3d(0,0,0)" },
       ],
       duration,
       0,
-      ease,
+      "linear",
     );
     fly(
       name.parentElement,
       [
-        { transform: "scale(.56) translateY(5vh)", opacity: 0 },
-        { transform: "scale(1.04)", opacity: 1, offset: 0.14 },
+        {
+          transform: "scale(.78) translateY(4vh)",
+          opacity: 0,
+          easing: "cubic-bezier(.24,.6,.29,1)",
+        },
+        { transform: "scale(1.04)", opacity: 1, offset: 0.14, easing: ease },
         { transform: "scale(1)", offset: 0.25 },
         { transform: "scale(1.04)" },
       ],
@@ -259,7 +269,21 @@ export function stopMotion() {
   flights.length = 0;
 }
 export function impact(s, cue, team, previous) {
-  if (cue === "boardTitle" || cue === "audienceCode") return;
+  // Settings and private cursor updates must not cut a strike or win short.
+  if (
+    cue === "boardTitle" ||
+    cue === "audienceCode" ||
+    (!cue &&
+      previous &&
+      previous.phase === s.phase &&
+      previous?.strikes === s.strikes &&
+      previous.winner === s.winner &&
+      previous.side === s.side &&
+      previous.active === s.active &&
+      previous.fast?.done === s.fast?.done &&
+      previous.rules === s.rules)
+  )
+    return;
   end();
   if (document.hidden || s.phase === "survey") return;
   const tv = team === null,

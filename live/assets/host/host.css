@@ -541,3 +541,14 @@ html {
 #script .row small {
   flex: 1 1 auto;
 }
+#guide-hint {
+  color: #ffdc84;
+  font-size: 1rem;
+  line-height: 1.35;
+  margin: 6px 0 12px;
+}
+#guide-hint::before {
+  content: "HOST ONLY  ·  ";
+  font-weight: 800;
+  font-size: 0.8em;
+}

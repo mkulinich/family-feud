@@ -10,6 +10,94 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(done.waitForNonExistence(timeout: 10))
   }
 
+  func testGuidedShow() {
+    continueAfterFailure = false
+    let a = XCUIApplication()
+    XCUIDevice.shared.orientation = .landscapeLeft
+    a.launch()
+    func tap(_ title: String) {
+      let b = a.buttons[title].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 15), title)
+      b.tap()
+    }
+    func step(_ title: String) {
+      let b = a.buttons["promptNext"]
+      expectation(
+        for: NSPredicate(format: "label == %@ AND enabled == YES", "Next step, " + title),
+        evaluatedWith: b)
+      waitForExpectations(timeout: 15)
+      b.tap()
+    }
+    func choose(_ title: String) {
+      let b = a.otherElements["stepChoices"].buttons[title].firstMatch
+      XCTAssertTrue(b.waitForExistence(timeout: 12), title)
+      b.tap()
+    }
+    func shot(_ label: String) {
+      let image = XCTAttachment(screenshot: a.screenshot())
+      image.name = label
+      image.lifetime = .keepAlways
+      add(image)
+    }
+    tap("Create a game")
+    closePairing(a)
+    shot("Opening")
+    step("Choose how to start")
+    choose("Explain rules on TV")
+    for title in [
+      "Explain the face-off", "Explain strikes and steals", "Explain how to win",
+      "Return TV to board",
+    ] { step(title) }
+    step("Choose how to start")
+    choose("Ask the audience")
+    step("Show audience QR on TV")
+    step("Enter question 1")
+    let q = a.textViews["prompt"].firstMatch
+    q.typeText("Name a fruit")
+    if a.buttons["Done"].firstMatch.isHittable { tap("Done") }
+    step("Open voting")
+    XCTAssertTrue(a.buttons["Close voting now"].waitForExistence(timeout: 12))
+    vote(a.staticTexts["audienceCode"].label, ["Apple"])
+    shot("Voting")
+    step("Close voting early")
+    choose("Close voting now")
+    step("Choose how to use results")
+    choose("Save and play first board")
+    step("Show question on TV")
+    step("Arm buzzers")
+    step("Wait for buzz or pick team")
+    choose("Red")
+    step("Judge Red’s answer")
+    choose("Select Apple")
+    step("Reveal Apple")
+    step("Next round or finish")
+    choose("Start Fast Money")
+    for player in 1...2 {
+      step("Start " + (player == 1 ? "20" : "25") + "s and ask question 1")
+      step("Ask question 2")
+      shot("Fast Money player " + String(player))
+      if player == 1 {
+        tap("Finish questions and review")
+      } else {
+        expectation(
+          for: NSPredicate(format: "label == %@", "Next step, Save five answers"),
+          evaluatedWith: a.buttons["promptNext"])
+        waitForExpectations(timeout: 34)
+        XCTAssertFalse(a.buttons["Pause clock"].exists)
+      }
+      step("Save five answers")
+      choose("Save five passes")
+      for i in 1...5 {
+        step("Reveal answer " + String(i))
+        step("Reveal points " + String(i))
+      }
+      if player == 1 { step("Hide board for player 2") }
+    }
+    step("Show champions")
+    step("Wrap up or keep playing")
+    choose("Leave champions on TV")
+    XCTAssertTrue(a.buttons["Show host prompt"].waitForExistence(timeout: 10))
+  }
   func testPromptNextStep() {
     continueAfterFailure = false
     let a = XCUIApplication()
@@ -278,8 +366,10 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(a.staticTexts["Review the top eight"].waitForExistence(timeout: 10))
     tap("Save and play first board")
     let prompt = a.staticTexts["hostPrompt"]
-    XCTAssertTrue(prompt.waitForExistence(timeout: 10))
-    XCTAssertTrue(prompt.label.contains("one person at Woodmark"))
+    expectation(
+      for: NSPredicate(format: "label CONTAINS %@", "one person at Woodmark"), evaluatedWith: prompt
+    )
+    waitForExpectations(timeout: 12)
     XCTAssertTrue(prompt.label.contains("Name a fruit"))
     XCTAssertTrue(prompt.frame.midY > a.frame.height * 0.65)
     tap("Hide host prompt")
@@ -298,7 +388,8 @@ final class HostUITests: XCTestCase {
     XCTAssertTrue(a.buttons["Start Fast Money"].waitForExistence(timeout: 10))
     tap("Start Fast Money")
     tap("Start clock")
-    XCTAssertFalse(prompt.exists)
+    XCTAssertTrue(prompt.exists)
+    XCTAssertEqual(a.buttons["promptNext"].label, "Next step, Ask question 2")
     tap("Pause clock")
     tap("Reveal answer 1")
     tap("Reveal points 1")
@@ -366,8 +457,9 @@ final class HostUITests: XCTestCase {
     tap("Close voting now")
     tap("Save and play first board")
     let prompt = a.staticTexts["hostPrompt"]
-    XCTAssertTrue(prompt.waitForExistence(timeout: 10))
-    XCTAssertTrue(prompt.label.contains("12 people at Woodmark"))
+    expectation(
+      for: NSPredicate(format: "label CONTAINS %@", "12 people at Woodmark"), evaluatedWith: prompt)
+    waitForExpectations(timeout: 12)
     XCTAssertTrue(prompt.label.contains("5 answers"))
     XCTAssertTrue(prompt.label.contains("What is the song of the year?"))
     let panel = a.otherElements["promptPanel"].firstMatch

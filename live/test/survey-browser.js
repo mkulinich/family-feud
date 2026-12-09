@@ -96,7 +96,10 @@ try {
   assert.equal(await h.locator("#preview0 strong").innerText(), "3");
   await h.screenshot({ path: "/tmp/feud-review.png", fullPage: true });
   await click("Save and play first board");
-  await h.locator("#spoken").waitFor();
+  await h
+    .locator("#spoken")
+    .filter({ hasText: "3 people at Woodmark" })
+    .waitFor();
   assert.match(await h.innerText("#spoken"), /3 people at Woodmark/);
   assert.match(await h.innerText("#spoken"), /One answer.*Name a pet/s);
   await h.click("#script-toggle");

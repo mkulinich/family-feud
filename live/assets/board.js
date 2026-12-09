@@ -1,4 +1,5 @@
-import { lighting, moving } from "./stage.js";
+import { accent, turn } from "./motion.js";
+import { lighting } from "./stage.js";
 import { surveyTV, totals } from "./audience-tv.js";
 import { $, esc, connect, send, awake, seconds, notice } from "./link.js";
 import { enable, music, cue } from "./sound.js";
@@ -116,24 +117,14 @@ function tile(i, a, empty = false) {
     key = JSON.stringify([a, empty]);
   if (el.dataset.key === key) return;
   const flip =
-    moving() && a && el.querySelector(".slot__num") && el.offsetWidth;
-  if (flip) {
-    const face = el.cloneNode(true),
-      box = el.getBoundingClientRect();
-    face.classList.add("outgoing-tile");
-    Object.assign(face.style, {
-      left: box.left + "px",
-      top: box.top + "px",
-      width: box.width + "px",
-      height: box.height + "px",
-    });
-    document.body.append(face);
-    setTimeout(() => face.remove(), 180);
-  }
+    a &&
+    el.firstElementChild?.querySelector(".slot__num") &&
+    !el.classList.contains("revealed");
   el.dataset.key = key;
-  el.className = "slot" + (empty ? " empty" : a ? " revealed" : "");
-  if (flip) el.classList.add("turning");
-  el.innerHTML = empty
+  el.className = "socket";
+  const face = document.createElement("div");
+  face.className = "slot" + (empty ? " empty" : a ? " revealed" : "");
+  face.innerHTML = empty
     ? ""
     : a
       ? '<div class="slot__answer">' +
@@ -142,6 +133,40 @@ function tile(i, a, empty = false) {
         a[1] +
         "</div>"
       : '<div class="slot__num">' + (i + 1) + "</div>";
+  turn(el, face, flip);
+}
+function money(f, previous) {
+  for (let i = 0; i < 10; i++) {
+    const k = i % 2,
+      j = Math.floor(i / 2),
+      a = f.rows[k][j],
+      old = previous?.rows[k][j];
+    let cell = $("grid").children[i];
+    if (!cell) {
+      cell = document.createElement("div");
+      cell.className = "socket";
+      $("grid").append(cell);
+    }
+    if (
+      cell.firstChild &&
+      JSON.stringify(old) === JSON.stringify(a) &&
+      previous
+    )
+      continue;
+    // Player one's column returns as context. Only turn the new answer.
+    if (a && old && old[0] === a[0]) {
+      const points = cell.querySelector("b");
+      points.textContent = a[1] ?? "";
+      if (a[1] != null) accent(points, "score");
+      continue;
+    }
+    const face = document.createElement("div");
+    face.className = "money-face";
+    if (a)
+      face.innerHTML =
+        "<span>" + esc(a[0]) + "</span><b>" + (a[1] ?? "") + "</b>";
+    turn(cell, face, !!previous && !!a && !old && k === f.player);
+  }
 }
 for (let i = 0; i < 8; i++) $("board").append(document.createElement("div"));
 function clock(upcoming) {
@@ -155,10 +180,23 @@ function clock(upcoming) {
       : shown
         ? "TOTAL   " + f.total + " / 200"
         : "PLAYER " + (f.player + 1) + "     ·     " + seconds(f) + " s";
-    if ($("total").textContent !== total) $("total").textContent = total;
+    if ($("total").textContent !== total) {
+      $("total").textContent = total;
+      if (shown) accent($("total"), "score");
+    }
   }
 }
 setInterval(clock, 120);
+// A private question advance, audio adjustment or reconnect can arrive
+// during a staggered reveal. Leave its timers and the steal banner intact.
+function sameBoard({ volume, muted, music, motion, survey, ...board }, next) {
+  return (
+    survey?.display === next.survey?.display &&
+    Object.keys(board).every(
+      (key) => JSON.stringify(board[key]) === JSON.stringify(next[key]),
+    )
+  );
+}
 function render({ s, cue: c, survey }) {
   // A title edit must not interrupt a reveal sequence, strike or music.
   if (c === "boardTitle" && state) {
@@ -177,7 +215,11 @@ function render({ s, cue: c, survey }) {
   const old = state;
   state = s;
   locked = false;
-  localStorage.feudTV = id;
+  if (old && !c && sameBoard(old, s)) {
+    clock();
+    return;
+  }
+  if (!old) localStorage.feudTV = id;
   $("audio-gate").hidden = true;
   timers.forEach(clearTimeout);
   timers = [];
@@ -189,26 +231,18 @@ function render({ s, cue: c, survey }) {
   document
     .querySelectorAll(".instructions__page")
     .forEach((el, i) => el.classList.toggle("is-active", i === s.rules));
-  $("instructions-page-num").textContent = s.rules + 1 + " / 4";
+  if (old?.rules !== s.rules)
+    $("instructions-page-num").textContent = s.rules + 1 + " / 4";
   $("money").hidden = !s.fast;
-  if (s.fast) {
-    $("grid").innerHTML = Array.from({ length: 5 }, (_, i) =>
-      s.fast.rows
-        .map((row) => {
-          const a = row[i];
-          return (
-            "<div>" +
-            (a ? esc(a[0]) + "<b>" + (a[1] ?? "") + "</b>" : "") +
-            "</div>"
-          );
-        })
-        .join(""),
-    ).join("");
-  }
+  if (s.fast) money(s.fast, old?.fast);
+  else if (old?.fast) $("grid").replaceChildren();
   for (const [i, k] of ["left", "right"].entries()) {
     if (old?.names[i] !== s.names[i])
       $("name-" + k).textContent = s.names[i].toUpperCase();
-    if (old?.scores[i] !== s.scores[i]) $("num-" + k).textContent = s.scores[i];
+    if (old?.scores[i] !== s.scores[i]) {
+      $("num-" + k).textContent = s.scores[i];
+      if (old) accent($("num-" + k), "score", c === "clear" ? 330 : 0);
+    }
     $("score-" + k).classList.toggle("active", s.side === i);
     const tally = $("tally-" + k);
     tally.hidden = !(
@@ -231,11 +265,16 @@ function render({ s, cue: c, survey }) {
   }
   $("title").hidden = !title;
   $("board").hidden = $("pot").hidden = title;
-  if (title)
+  if (
+    title &&
+    (old?.phase !== p || old?.names[s.winner] !== s.names[s.winner])
+  ) {
     $("title").innerHTML =
       p === "intro"
         ? '<div class="logo">FAMILY<br>FEUD</div><small>LET’S PLAY</small>'
         : esc(s.names[s.winner]) + "<small>CHAMPIONS</small>";
+    accent($("title"));
+  }
   const labels = {
     intro: s.boardTitle || defaultTitle,
     ready: "Face-off",
@@ -247,15 +286,21 @@ function render({ s, cue: c, survey }) {
     won: side + " wins " + s.pot + " points",
     final: "We have a winner!",
   };
-  $("question-text").textContent = title
-    ? labels[p]
-    : s.question || labels[p] || "Fast Money";
-  $("brand").textContent = title
+  const question = title ? labels[p] : s.question || labels[p] || "Fast Money";
+  if ($("question-text").textContent !== question) {
+    $("question-text").textContent = question;
+    accent($("question-text"));
+  }
+  const brand = title
     ? "FAMILY FEUD"
     : (s.sudden ? "SUDDEN DEATH" : "ROUND " + s.n + "   ·   " + s.mult + "×") +
       "   ·   " +
       labels[p];
-  $("pot").textContent = s.pot;
+  if ($("brand").textContent !== brand) $("brand").textContent = brand;
+  if (old?.pot !== s.pot) {
+    $("pot").textContent = s.pot;
+    if (s.pot) accent($("pot"), "score", 325);
+  }
   let delay = 0;
   for (let i = 0; i < 8; i++) {
     if (c === "rest" && s.tiles[i] && !old?.tiles[i]) {

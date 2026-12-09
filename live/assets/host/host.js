@@ -1,4 +1,5 @@
 import {
+  surveyCue,
   updateSurvey,
   updateTotals,
   tickSurvey,
@@ -110,7 +111,12 @@ function start(code, fresh = false) {
         next = undefined;
       }
       if (prev?.side !== s.side || s.shown.includes(selected)) selected = -1;
-      if (!s.fast || s.fast.player !== prev?.fast?.player) draft = null;
+      if (
+        !s.fast ||
+        s.fast.player !== prev?.fast?.player ||
+        JSON.stringify(s.fast.rows) !== JSON.stringify(prev?.fast?.rows)
+      )
+        draft = null;
       $("console").hidden = false;
       draw();
     },
@@ -568,6 +574,11 @@ function fast() {
           ),
           b("clockReset", "Reset clock", "", "", step > 0),
         ) +
+        (step === 0 &&
+        (f.until || f.ask || f.left < (k ? 25000 : 20000)) &&
+        f.ask !== 5
+          ? b("finishQuestions", "Finish questions and review", "", "wide")
+          : "") +
         (k ? b("duplicate", "Duplicate sound", "", "wide") : "") +
         "<hr><h2>" +
         total +
@@ -588,7 +599,9 @@ function fast() {
             ? "<h2>" +
               (total >= 200 ? "Fast Money won!" : "Final score · " + total) +
               "</h2>" +
-              b("finish", "Show champions", "", "wide")
+              (s.scores[0] === s.scores[1]
+                ? choose()
+                : b("finish", "Show champions", "", "wide", dirty))
             : b("second", "Hide board for player 2", "", "wide gold", dirty)) +
         '<p class="hint">Save edits before revealing. Each tap shows one answer or its points. Player 1 stays hidden during the second clock.</p>',
     ) +
@@ -597,7 +610,87 @@ function fast() {
 }
 // The prompt can perform a single unambiguous action. Decisions reuse
 // the live controls, so overrides, answer locks and scoring stay identical.
-function promptStep() {
+function activePrompt() {
+  if (!s?.guide) return s?.hostPrompt;
+  if (tab === "survey") return surveyCue(s.guide.survey);
+  if (surveyScreen)
+    return {
+      ...surveyCue(s.guide.survey),
+      action: "manage",
+      label: "Manage audience voting",
+    };
+  let cue = s.guide.show ?? s.hostPrompt;
+  const f = s.fast;
+  if (s.phase === "fast" && s.rules < 0) {
+    if (cue.action === "nextAsk" && !seconds(f)) cue = s.guide.expired;
+    if (
+      draft &&
+      JSON.stringify(draft) !== JSON.stringify(f.rows[f.player]) &&
+      ["flip", "second", "finish", "roundMenu"].includes(cue.action)
+    )
+      cue = s.guide.dirty;
+    if (cue.action === "nextAsk")
+      cue = { ...cue, hint: seconds(f) + "s left · " + cue.hint };
+  }
+  return cue;
+}
+function navigate(page) {
+  tab = page;
+  showIntro = false;
+  draw();
+  window.scrollTo(0, 0);
+}
+function guided(c) {
+  const survey = (a) =>
+    document.querySelector('[data-survey="' + a + '"]')?.click();
+  switch (c.action) {
+    case "roundMenu":
+      return roundMenu();
+    case "manage":
+      return navigate("survey");
+    case "returnGame":
+      if (surveyScreen) send("pollDisplay", false);
+      return navigate("show");
+    case "showQR":
+      return survey("display");
+    case "enter": {
+      const input = document.querySelector('[data-q="' + c.value + '"]');
+      input?.focus();
+      input?.scrollIntoView({ block: "center" });
+      return;
+    }
+    case "openVote":
+      return survey("open");
+    case "closeVote":
+      if (confirm("Close voting now for everyone?")) survey("close");
+      return;
+    case "publish":
+      return choices(
+        "[data-survey=play],[data-survey=save],[data-survey=discard]",
+        $("summary")?.textContent,
+      );
+    case "saveFast":
+      if (draft.every(([a]) => a === "Pass") && !confirm("Save five passes?"))
+        return;
+      return send("save", draft);
+    case "rules":
+    case "timer":
+    case "nextAsk":
+    case "flip":
+    case "second":
+    case "finish":
+      return send(c.action, c.value);
+  }
+}
+function roundMenu() {
+  choices(
+    "[data-act=start],[data-act=sudden],[data-act=finish],[data-act=fast]",
+    null,
+    true,
+  );
+}
+function promptStep(prompt = activePrompt()) {
+  if (prompt?.action) return [prompt.label, () => guided(prompt)];
   if (showIntro)
     return [
       "Return to live cue",
@@ -639,13 +732,7 @@ function promptStep() {
     case "won":
       if (s.shown.length < s.deck[s.i].a.length)
         return direct("Reveal remaining answers", "rest");
-      return [
-        "Next round or finish",
-        () =>
-          choices(
-            "[data-act=start],[data-act=sudden],[data-act=finish],[data-act=fast]",
-          ),
-      ];
+      return ["Next round or finish", roundMenu];
     default:
       return [
         "Judge " + who + (s.phase === "steal" ? "’s steal" : "’s answer"),
@@ -658,7 +745,7 @@ function promptStep() {
       ];
   }
 }
-function choices(selector, hint) {
+function choices(selector, hint, menu = false) {
   const dialog = $("step-dialog"),
     options = $("step-options");
   $("step-title").textContent = promptStep()[0];
@@ -668,7 +755,28 @@ function choices(selector, hint) {
     p.textContent = hint;
     options.append(p);
   }
-  if (s.phase === "won") {
+  function option(label, run) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.onclick = () => {
+      dialog.close();
+      run();
+    };
+    options.append(b);
+  }
+  if (menu) {
+    if (s.phase === "final")
+      option("Leave champions on TV", () => {
+        expanded = false;
+        drawPrompt();
+      });
+    if (s.phase === "intro")
+      option("Explain rules on TV", () => send("rules", 0));
+    if (s.phase !== "fast")
+      option("Ask the audience", () => navigate("survey"));
+  }
+  if (menu && $("next")) {
     const original = $("next"),
       label = document.createElement("label"),
       select = original.cloneNode(true);
@@ -677,14 +785,22 @@ function choices(selector, hint) {
     select.onchange = () => {
       original.value = select.value;
       original.dispatchEvent(new Event("change", { bubbles: true }));
-      choices(selector, hint);
+      choices(selector, hint, menu);
     };
     label.append("Next question", select);
     options.append(label);
   }
   for (const source of $("body").querySelectorAll(selector)) {
+    if (
+      menu &&
+      source.dataset.act === "fast" &&
+      (source !== $("body").querySelector("[data-act=fast]") ||
+        s.phase === "fast")
+    )
+      continue;
     const button = source.cloneNode(true);
     button.removeAttribute("data-act");
+    button.removeAttribute("data-survey");
     button.onclick = () => {
       if (!live || !source.isConnected || $("console").disabled) return;
       dialog.close();
@@ -708,14 +824,25 @@ $("prompt-next").onclick = () => {
     cooling = false;
     $("prompt-next").disabled = !live;
   }, 450);
-  promptStep()[1]();
+  const step = promptStep();
+  if (step[0] === $("prompt-next").querySelector("strong").textContent)
+    step[1]();
+  else drawPrompt();
 };
 function drawPrompt() {
-  const prompt = s.hostPrompt;
-  $("script").hidden = tab !== "show" || surveyScreen || !prompt;
+  const prompt = activePrompt();
+  $("script").hidden = !["show", "survey"].includes(tab) || !prompt;
   if ($("script").hidden) return;
-  $("prompt-next").querySelector("strong").textContent = promptStep()[0];
-  $("intro-toggle").hidden = !expanded || prompt.line === prompt.intro;
+  if (!prompt.intro) showIntro = false;
+  const label = $("prompt-next").querySelector("strong"),
+    title = promptStep(prompt)[0];
+  if (label.textContent !== title) label.textContent = title;
+  const hint = $("guide-hint");
+  hint.hidden = !expanded || !prompt.hint;
+  if (hint.textContent !== (prompt.hint || ""))
+    hint.textContent = prompt.hint || "";
+  $("intro-toggle").hidden =
+    !expanded || !prompt.intro || prompt.line === prompt.intro;
   $("intro-toggle").textContent = showIntro ? "Live cue" : "Round intro";
   $("script-toggle").textContent = expanded ? "Hide" : "Show";
   $("script-toggle").setAttribute("aria-expanded", String(expanded));
@@ -741,7 +868,6 @@ new ResizeObserver(() => {
   );
 }).observe($("script"));
 function draw() {
-  drawPrompt();
   document
     .querySelectorAll("[data-tab]")
     .forEach((el) => el.classList.toggle("active", tab === el.dataset.tab));
@@ -762,11 +888,22 @@ function draw() {
           ? setup()
           : sound());
   if (tab === "survey") afterSurveyDraw();
+  drawPrompt();
   tick();
 }
 function tick() {
   tickSurvey();
-  if ($("clock") && s.fast) $("clock").textContent = seconds(s.fast) + " s";
+  if (s && (surveyScreen || tab === "survey" || s.fast?.until)) drawPrompt();
+  if ($("clock") && s.fast) {
+    const t = seconds(s.fast),
+      label = t + " s";
+    if ($("clock").textContent !== label) $("clock").textContent = label;
+    if (!t)
+      for (const el of $("body").querySelectorAll(
+        "[data-act=timer],[data-act=finishQuestions]",
+      ))
+        el.hidden = true;
+  }
 }
 setInterval(tick, 150);
 document.addEventListener("submit", (e) => {
@@ -791,6 +928,7 @@ document.addEventListener("submit", (e) => {
   tab = "show";
 });
 document.addEventListener("input", (e) => {
+  if (tab === "survey") drawPrompt();
   if (e.target.id === "venue") venueDraft = e.target.value;
   if (e.target.id === "board-title") titleDraft = e.target.value;
 });
@@ -820,7 +958,12 @@ document.addEventListener("input", (e) => {
   else return;
   document
     .querySelectorAll("[data-act=flip],[data-act=second]")
-    .forEach((x) => (x.disabled = true));
+    .forEach(
+      (x) =>
+        (x.disabled =
+          JSON.stringify(draft) !== JSON.stringify(s.fast.rows[s.fast.player])),
+    );
+  drawPrompt();
 });
 document.addEventListener("click", (e) => {
   const el = e.target.closest("button");

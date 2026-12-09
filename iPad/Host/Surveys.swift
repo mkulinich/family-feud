@@ -81,6 +81,7 @@ private struct LiveAnswers: View {
 
 struct Surveys: View {
   @EnvironmentObject var r: Room
+  @FocusState private var focused: UUID?
   @State private var discard = false
   var body: some View {
     let p = r.survey
@@ -150,7 +151,12 @@ struct Surveys: View {
           TextEditor(text: $p.question).frame(height: 76).clipShape(
             RoundedRectangle(cornerRadius: 8)
           )
-          .accessibilityLabel("Enter a question").accessibilityIdentifier("prompt")
+          .focused($focused, equals: p.id).onChange(of: r.focusQuestion) { _, id in
+            if id == p.id {
+              focused = id
+              r.focusQuestion = nil
+            }
+          }.accessibilityLabel("Enter a question").accessibilityIdentifier("prompt")
           DisclosureGroup("Multiple choice") {
             Text("One option per line").foregroundStyle(.secondary)
             TextEditor(text: $p.options).frame(height: 120).clipShape(
@@ -183,22 +189,13 @@ struct Surveys: View {
         "Typed answers appear immediately on phones when sharing is on. Only you see counts. Multiple choice keeps your fixed options. All questions share one deadline."
       )
       .foregroundStyle(.secondary)
-      let allowed = ["intro", "won", "final", "ready"].contains(r.phase)
+      let allowed = r.canSurvey
       if !allowed {
         Text("Finish this round before sending the survey. You can prepare questions now.")
           .foregroundStyle(Color.gold)
       }
       Action("Send to audience", .gold) {
-        let questions: [[String: Any]] = r.prompts.map {
-          ["q": $0.question, "options": $0.options.split(separator: "\n").map(String.init)]
-        }
-        r.send(
-          "pollOpen",
-          [
-            "shareAnswers": r.shareAnswers, "duration": r.duration,
-            "showPrompt": r.showPrompt && r.prompts.count == 1,
-            "questions": questions,
-          ] as [String: Any])
+        r.openSurvey()
       }.disabled(!allowed)
     }
   }
@@ -274,20 +271,13 @@ struct ReviewSurvey: View {
         }
         Divider()
       }
-      Action("Save and play first board", .gold) { publish(true) }
-      Action("Save boards for later") { publish(false) }
+      Action("Save and play first board", .gold) { r.publish(true) }.disabled(
+        !r.canSurvey || !r.hasSurveyAnswers)
+      Action("Save boards for later") { r.publish(false) }.disabled(!r.hasSurveyAnswers)
     }.onChange(of: r.edits) { _, v in
       if !r.survey["id"].text.isEmpty {
         UserDefaults.standard.set(v, forKey: "edits." + r.survey["id"].text)
       }
     }
-  }
-  func publish(_ play: Bool) {
-    r.send(
-      "pollPublish",
-      [
-        "play": play,
-        "edits": r.edits.mapValues { $0.trimmingCharacters(in: .whitespacesAndNewlines) },
-      ] as [String: Any])
   }
 }
