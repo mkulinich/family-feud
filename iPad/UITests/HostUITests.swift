@@ -109,6 +109,7 @@ final class HostUITests: XCTestCase {
     q.tap()
     q.typeText("Name a fruit")
     a.swipeUp()
+    XCTAssertEqual(q.value as? String, "Name a fruit")
     tap("Send to audience")
     XCTAssertTrue(a.buttons["Close voting now"].waitForExistence(timeout: 10))
     let code = a.staticTexts["audienceCode"].label
