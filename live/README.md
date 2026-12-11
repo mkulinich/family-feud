@@ -87,7 +87,7 @@ With the local server running, use `npm run lighting` or `WEBKIT=1 npm run light
 
 ## Connect the two team monitors
 
-Use three independent browser windows. The [main TV](https://kulinich.tech/familyfeud/) plays audio and accepts USB buzzers. Open the [red score display](https://kulinich.tech/familyfeud/red/) on one monitor and the [blue score display](https://kulinich.tech/familyfeud/blue/) on the other. Enter the same eight-character TV room code on all three. The iPad room dialog also has direct links. The host header counts connected displays and audience browsers.
+Use three independent browser windows. The [main TV](https://kulinich.tech/familyfeud/) plays audio and accepts USB buzzers. Open the [red score display](https://kulinich.tech/familyfeud/score1/) on one monitor and the [blue score display](https://kulinich.tech/familyfeud/score2/) on the other. The older red/ and blue/ addresses still work. Enter the same eight-character TV room code on all three. The iPad room dialog also has direct links. The host header counts connected displays and audience browsers.
 
 Use extended desktop mode if all screens share a Mac. A simple HDMI splitter duplicates the same picture. If the computer cannot drive three independent displays, another internet-connected computer or browser device can run either score page. The score displays are silent and follow team names, scores, turns, steals, wins, corrections and undo. They receive no answer list.
 
@@ -96,6 +96,17 @@ Press **F** in each display for full screen. On a single computer, click back in
 ## Buy two buttons
 
 Order two [ESL Monster USB Buttons, SKU MCESL100](https://esl-buzzer-game-systems.com/shop/e/Monster-USB-Button-p533816544). The store listed $99 each on December 8, 2026. Choose red with keystroke 1 and blue with keystroke 2. Choose the LED that lights on press and turn flicker off. Both connect to the TV computer. Allow for a hub or adapters if needed. Each includes a 3 m cable. No custom electronics or separate lockout software is needed.
+
+### Use Little Bird Big Game Buttons on a Mac
+
+[Big Game Buttons](https://github.com/littlebirdelectronics/big-red-button) (USB ID 8189:0019) both type Enter, so the Mac has to tell them apart. Use the supplied USB-A to USB-C cables. From this directory, with Xcode command line tools installed:
+
+1. Run `npm run buttons -- setup` once. Press red, then blue. If asked, allow your terminal under Input Monitoring and run it again.
+2. Run `npm run buttons` before each show and leave it open. Red sends 1 and blue sends 2, including after a button is unplugged and reconnected. Press Control-C to turn both back into Enter keys.
+
+`npm run buttons -- status` shows what each button sends. `npm run buttons -- reset` restores Enter. Other keyboards are never changed. Assignments follow each button’s serial number, so either can move to another USB port. They are saved in `buttons.json` on this Mac only. Quit the Big Red Button app if you have it, since it silences both buttons.
+
+### Test before the show
 
 Before joining, expand **Test buzzers, music and display options** and tap **Test USB buttons**. Check both colors, then end the test. A normal keyboard works for rehearsal. The physical LEDs respond to presses. The TV indicates the winning side and ignores subsequent presses. Very close calls follow the computer’s input order. Reset or override on the iPad if needed.
 

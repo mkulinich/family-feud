@@ -2,7 +2,8 @@ import { accent } from "../motion.js";
 import { lighting } from "../stage.js";
 import { $, connect, awake, notice } from "../link.js";
 const rehearsal = new URLSearchParams(location.search).has("rehearse");
-const role = location.pathname.split("/")[2],
+const page = location.pathname.split("/")[2],
+  role = { score1: "red", score2: "blue" }[page] ?? page,
   blue = role === "blue",
   id = new URLSearchParams(location.search).get("room")?.toUpperCase();
 document.body.classList.toggle("blue", blue);

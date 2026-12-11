@@ -2,7 +2,7 @@
 
 Use the [native iPad host app](iPad/README.md) or open the [Safari host](https://kulinich.tech/familyfeud/host/) and [TV board](https://kulinich.tech/familyfeud/). See the [show guide](live/README.md) for setup, buying buzzers, game rules, tests and deployment. The deployed application lives in `live/`. It builds on Conrad Chu’s MIT-licensed board at commit `03a9d89`. The original local application and its instructions remain below.
 
-For audience participation, use **Audience** on the iPad to show the voting QR. The two silent team displays are [Red](https://kulinich.tech/familyfeud/red/) and [Blue](https://kulinich.tech/familyfeud/blue/). Both use the TV room code.
+For audience participation, use **Audience** on the iPad to show the voting QR. The two silent team displays are [Red](https://kulinich.tech/familyfeud/score1/) and [Blue](https://kulinich.tech/familyfeud/score2/). Both use the TV room code.
 
 [Watch the animated TV and both team monitors](live/previews/stage.mp4). Use **Stage & sound** on iPad to select Show, Gentle or Still.
 

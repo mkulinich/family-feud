@@ -54,7 +54,9 @@ export default {
       path = u.pathname;
     if (
       path === "/familyfeud" ||
-      ["host", "vote", "red", "blue", "listen"].some((x) => path === base + x)
+      ["host", "vote", "red", "blue", "score1", "score2", "listen"].some(
+        (x) => path === base + x,
+      )
     )
       return Response.redirect(u.origin + path + "/" + u.search, 302);
     if (!path.startsWith(base)) return fail("Missing", 404);
@@ -105,7 +107,9 @@ export default {
       u.pathname = "/" + id;
       return env.ROOM.getByName(id).fetch(new Request(u, req));
     }
-    if (file === "red/" || file === "blue/") file = "score/index.html";
+    // score1 and score2 are shorter names for the red and blue displays.
+    if (["red/", "blue/", "score1/", "score2/"].includes(file))
+      file = "score/index.html";
     if (!file || file === "host/" || file === "vote/" || file === "listen/")
       file += "index.html";
     u.pathname = "/" + file;

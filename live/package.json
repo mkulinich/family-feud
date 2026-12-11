@@ -4,6 +4,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "dev": "node local.js",
+    "buttons": "swiftc -O buttons.swift -o .buttons && ./.buttons",
     "deploy": "wrangler deploy",
     "browser": "node test/browser.js",
     "survey": "node test/survey-browser.js",
